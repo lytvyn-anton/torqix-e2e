@@ -26,5 +26,5 @@ export {
   makeCurrentProgramPrompt,
   tabBar,
   toast,
-} from '../components/app-shell';
-export { exercisePicker } from '../components/exercise-picker';
+} from '#components/app-shell';
+export { exercisePicker } from '#components/exercise-picker';

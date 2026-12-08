@@ -1,10 +1,10 @@
-import { ExerciseEditor } from '../../components/exercise-editor';
-import { exercisePicker } from '../../components/exercise-picker';
-import { ConfirmSheet } from '../../components/sheets';
-import { TextField } from '../../components/text-field';
-import { Component, type ComponentOptions } from '../../core/component';
-import { Screen } from '../../core/screen';
-import { testIds } from '../../core/test-ids';
+import { ExerciseEditor } from '#components/exercise-editor';
+import { exercisePicker } from '#components/exercise-picker';
+import { ConfirmSheet } from '#components/sheets';
+import { TextField } from '#components/text-field';
+import { Component, type ComponentOptions } from '#core/component';
+import { Screen } from '#core/screen';
+import { testIds } from '#core/test-ids';
 
 const ids = testIds.journal.form;
 const inForm: ComponentOptions = { scrollable: true };

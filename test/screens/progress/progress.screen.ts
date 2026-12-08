@@ -1,6 +1,6 @@
-import { Component, type ComponentOptions } from '../../core/component';
-import { Screen } from '../../core/screen';
-import { testIds } from '../../core/test-ids';
+import { Component, type ComponentOptions } from '#core/component';
+import { Screen } from '#core/screen';
+import { testIds } from '#core/test-ids';
 
 const ids = testIds.progress;
 const scrollable: ComponentOptions = { scrollable: true };

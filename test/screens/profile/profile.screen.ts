@@ -1,9 +1,9 @@
-import { ChipField, OptionGroup } from '../../components/choice';
-import { ConfirmSheet } from '../../components/sheets';
-import { TextField } from '../../components/text-field';
-import { type ComponentOptions } from '../../core/component';
-import { Screen } from '../../core/screen';
-import { testIds } from '../../core/test-ids';
+import { ChipField, OptionGroup } from '#components/choice';
+import { ConfirmSheet } from '#components/sheets';
+import { TextField } from '#components/text-field';
+import { type ComponentOptions } from '#core/component';
+import { Screen } from '#core/screen';
+import { testIds } from '#core/test-ids';
 
 const ids = testIds.profile.screen;
 const inForm: ComponentOptions = { scrollable: true };

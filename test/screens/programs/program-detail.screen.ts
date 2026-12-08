@@ -1,6 +1,6 @@
-import { ActionSheet, ConfirmSheet, type SheetItem } from '../../components/sheets';
-import { Screen } from '../../core/screen';
-import { testIds } from '../../core/test-ids';
+import { ActionSheet, ConfirmSheet, type SheetItem } from '#components/sheets';
+import { Screen } from '#core/screen';
+import { testIds } from '#core/test-ids';
 
 const ids = testIds.programs.detail;
 

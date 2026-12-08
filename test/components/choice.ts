@@ -1,4 +1,4 @@
-import { Component, Fragment, type ComponentOptions } from '../core/component';
+import { Component, Fragment, type ComponentOptions } from '#core/component';
 import { TextField } from './text-field';
 
 export type ChoiceValue = string | number;

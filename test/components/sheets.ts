@@ -1,4 +1,4 @@
-import { Component } from '../core/component';
+import { Component } from '#core/component';
 
 type StructuralKey = 'root' | 'backdrop' | 'cancel' | 'error' | 'panel';
 

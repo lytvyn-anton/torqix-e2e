@@ -1,4 +1,4 @@
-import { Component, type ComponentOptions } from '../core/component';
+import { Component, type ComponentOptions } from '#core/component';
 
 export interface TextFieldIds {
   root: string;

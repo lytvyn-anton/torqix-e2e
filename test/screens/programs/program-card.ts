@@ -1,6 +1,6 @@
-import { ActionSheet, ConfirmSheet, type SheetItem } from '../../components/sheets';
-import { Component } from '../../core/component';
-import { testIds } from '../../core/test-ids';
+import { ActionSheet, ConfirmSheet, type SheetItem } from '#components/sheets';
+import { Component } from '#core/component';
+import { testIds } from '#core/test-ids';
 
 type CardIds = ReturnType<typeof testIds.programs.list.card>;
 

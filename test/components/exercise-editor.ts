@@ -1,4 +1,4 @@
-import { Component, type ComponentOptions } from '../core/component';
+import { Component, type ComponentOptions } from '#core/component';
 import { TextField, type TextFieldIds } from './text-field';
 
 export interface ExerciseEditorIds {

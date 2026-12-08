@@ -1,5 +1,5 @@
-import { Screen } from '../../core/screen';
-import { testIds } from '../../core/test-ids';
+import { Screen } from '#core/screen';
+import { testIds } from '#core/test-ids';
 import { JournalRow } from './journal-row';
 
 const ids = testIds.journal.list;

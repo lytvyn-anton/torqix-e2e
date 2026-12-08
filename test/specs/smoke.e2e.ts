@@ -1,9 +1,10 @@
 import { expect } from '@wdio/globals';
-import { signInScreen } from '../screens';
+import { signIn } from '#flows/auth.flow';
+import { homeScreen } from '#screens';
 
 describe('Smoke', () => {
-  it('launches the app on the sign-in screen', async () => {
-    await signInScreen.waitForDisplayed();
-    await expect(signInScreen.email.root).toBeDisplayed();
+  it('signs in and lands on Home', async () => {
+    await signIn();
+    await expect(homeScreen.today.root).toBeDisplayed();
   });
 });

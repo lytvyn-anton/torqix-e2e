@@ -1,6 +1,6 @@
-import { TextField } from '../../components/text-field';
-import { Screen } from '../../core/screen';
-import { testIds } from '../../core/test-ids';
+import { TextField } from '#components/text-field';
+import { Screen } from '#core/screen';
+import { testIds } from '#core/test-ids';
 
 const ids = testIds.auth.signUp;
 const scrollable = testIds.auth.scroll;

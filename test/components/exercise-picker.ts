@@ -1,5 +1,5 @@
-import { Component } from '../core/component';
-import { testIds } from '../core/test-ids';
+import { Component } from '#core/component';
+import { testIds } from '#core/test-ids';
 
 const ids = testIds.exercises.picker;
 

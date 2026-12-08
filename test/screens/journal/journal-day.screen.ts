@@ -1,9 +1,9 @@
-import { ExerciseEditor } from '../../components/exercise-editor';
-import { exercisePicker } from '../../components/exercise-picker';
-import { Sheet } from '../../components/sheets';
-import { type ComponentOptions } from '../../core/component';
-import { Screen } from '../../core/screen';
-import { testIds } from '../../core/test-ids';
+import { ExerciseEditor } from '#components/exercise-editor';
+import { exercisePicker } from '#components/exercise-picker';
+import { Sheet } from '#components/sheets';
+import { type ComponentOptions } from '#core/component';
+import { Screen } from '#core/screen';
+import { testIds } from '#core/test-ids';
 
 const ids = testIds.journal.day;
 const inDay: ComponentOptions = { scrollable: ids.scroll };

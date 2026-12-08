@@ -1,5 +1,5 @@
-import { users, type Credentials } from '../data/users';
-import { accountMenu, homeScreen, settingsScreen, signInScreen } from '../screens';
+import { users, type Credentials } from '#data/users';
+import { accountMenu, homeScreen, settingsScreen, signInScreen } from '#screens';
 
 export async function signIn(credentials: Credentials = users.registered): Promise<void> {
   await signInScreen.waitForDisplayed();

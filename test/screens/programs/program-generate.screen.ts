@@ -1,9 +1,9 @@
-import { OptionGroup } from '../../components/choice';
-import { ActionSheet, ConfirmSheet } from '../../components/sheets';
-import { TextField } from '../../components/text-field';
-import { Component } from '../../core/component';
-import { Screen } from '../../core/screen';
-import { testIds } from '../../core/test-ids';
+import { OptionGroup } from '#components/choice';
+import { ActionSheet, ConfirmSheet } from '#components/sheets';
+import { TextField } from '#components/text-field';
+import { Component } from '#core/component';
+import { Screen } from '#core/screen';
+import { testIds } from '#core/test-ids';
 
 const ids = testIds.programs.generate;
 const scrollable = true;

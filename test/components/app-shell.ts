@@ -1,5 +1,5 @@
-import { Component, Fragment } from '../core/component';
-import { testIds } from '../core/test-ids';
+import { Component, Fragment } from '#core/component';
+import { testIds } from '#core/test-ids';
 import { ActionSheet, Sheet } from './sheets';
 
 export type Tab = keyof typeof testIds.app.tabs;

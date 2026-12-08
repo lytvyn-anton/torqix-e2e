@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import qaseModule, { afterRunHook, beforeRunHook } from 'wdio-qase-reporter';
-import { env } from './test/config/env';
+import { env } from '#config/env';
 
 process.env.QASE_TESTOPS_API_TOKEN ??= process.env.QASE_API_TOKEN;
 

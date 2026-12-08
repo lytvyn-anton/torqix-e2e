@@ -1,8 +1,8 @@
-import { AddMenu } from '../../components/add-menu';
-import { ActionSheet, Sheet } from '../../components/sheets';
-import { Component, type ComponentOptions } from '../../core/component';
-import { Screen } from '../../core/screen';
-import { testIds } from '../../core/test-ids';
+import { AddMenu } from '#components/add-menu';
+import { ActionSheet, Sheet } from '#components/sheets';
+import { Component, type ComponentOptions } from '#core/component';
+import { Screen } from '#core/screen';
+import { testIds } from '#core/test-ids';
 
 const ids = testIds.home;
 const inWidgets: ComponentOptions = { scrollable: ids.widgets };

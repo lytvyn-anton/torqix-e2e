@@ -1,7 +1,7 @@
-import { ConfirmSheet, Sheet } from '../../components/sheets';
-import { Component, type ComponentOptions } from '../../core/component';
-import { Screen } from '../../core/screen';
-import { testIds } from '../../core/test-ids';
+import { ConfirmSheet, Sheet } from '#components/sheets';
+import { Component, type ComponentOptions } from '#core/component';
+import { Screen } from '#core/screen';
+import { testIds } from '#core/test-ids';
 
 const ids = testIds.programs.day;
 const inDay: ComponentOptions = { scrollable: true };
