@@ -28,5 +28,8 @@
     "typescript": "^7.0.2",
     "wdio-qase-reporter": "^1.10.0",
     "webdriverio": "^10.1.0"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   }
 }
