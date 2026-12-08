@@ -28,7 +28,7 @@ class SignInScreen extends Screen {
   }
 
   async goToSignUp(): Promise<void> {
-    await this.tap(ids.switchPrompt);
+    await this.tapTrailingLink(ids.switchPrompt);
   }
 
   async goToForgotPassword(): Promise<void> {

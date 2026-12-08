@@ -6,7 +6,7 @@ Black-box end-to-end tests for the Torqix mobile app, built with Appium, Webdriv
 
 ## Status
 
-The full testID registry and a screen-object layer for every feature are in place. Only the smoke spec exists so far: Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver; locators already resolve on iOS, but iOS is not covered yet.
+The full testID registry and a screen-object layer for every feature are in place. The smoke spec and the Auth suite (Qase cases 2-6, 10, 11) exist; further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver; locators already resolve on iOS, but iOS is not covered yet.
 
 ## Prerequisites
 
@@ -42,6 +42,7 @@ Start the emulator first, then:
 npm run check       # type check + import rules
 npm test            # all specs
 npm run test:smoke  # smoke spec only
+npm run test:auth   # Auth suite only
 ```
 
 The WebdriverIO Appium service starts and stops a local Appium server for the run, so there is no need to launch Appium separately. Logs are written to `logs/`.
@@ -103,6 +104,12 @@ Rules the layers follow:
 - **Every test carries its Qase ID.**
 
 On failure a screenshot is saved to `logs/screenshots/`. With `CI` set, `.only` fails the run.
+
+## Known gaps
+
+- **Successful sign-up (Qase 1) is not automated.** It would create a real account and send a confirmation email on every run, and the backend rate-limits that. It needs a throwaway backend or a way to delete the accounts it creates.
+- **The sign-up / sign-in switch link has no testID.** The app tags only the prompt text ("Don't have an account?"), so the link after it is tapped relative to that element (`tapTrailingLink`). Tagging the link in the app would remove this workaround.
+- **State is reset with `pm clear`**, so `resetApp` is Android only.
 
 ## Finding locators
 
