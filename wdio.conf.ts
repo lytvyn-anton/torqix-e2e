@@ -3,6 +3,10 @@ import qaseModule, { afterRunHook, beforeRunHook } from 'wdio-qase-reporter';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+// The shell profile exports the token as QASE_API_TOKEN; the reporter reads
+// QASE_TESTOPS_API_TOKEN. Accept either.
+process.env.QASE_TESTOPS_API_TOKEN ??= process.env.QASE_API_TOKEN;
+
 // wdio-qase-reporter is CommonJS: under ESM the default import is the whole
 // module object, with the reporter class on `.default`.
 const WDIOQaseReporter = (qaseModule as unknown as { default?: typeof qaseModule }).default ?? qaseModule;

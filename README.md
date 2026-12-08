@@ -61,7 +61,7 @@ Reporting is off by default. To enable it, put these in `.env` (the token is nev
 
 ```bash
 QASE_MODE=testops
-QASE_TESTOPS_API_TOKEN=...
+QASE_TESTOPS_API_TOKEN=...   # or export QASE_API_TOKEN in your shell profile; either works
 ```
 
 Where results go:
