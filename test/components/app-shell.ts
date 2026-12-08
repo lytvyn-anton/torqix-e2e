@@ -1,0 +1,72 @@
+import { Component, Fragment } from '../core/component';
+import { testIds } from '../core/test-ids';
+import { ActionSheet, Sheet } from './sheets';
+
+export type Tab = keyof typeof testIds.app.tabs;
+
+class TabBar extends Fragment {
+  constructor() {
+    super();
+  }
+
+  tab(tab: Tab): ChainablePromiseElement {
+    return this.element(testIds.app.tabs[tab]);
+  }
+
+  async open(tab: Tab): Promise<void> {
+    await this.tap(testIds.app.tabs[tab]);
+  }
+}
+
+class Toast extends Component {
+  constructor() {
+    super(testIds.app.toast.banner);
+  }
+
+  get message(): ChainablePromiseElement {
+    return this.element(testIds.app.toast.message);
+  }
+
+  async waitForMessage(): Promise<string> {
+    await this.waitForDisplayed();
+    return this.textOf(testIds.app.toast.message);
+  }
+}
+
+class ErrorFallback extends Component {
+  constructor() {
+    super(testIds.app.errorFallback.root);
+  }
+
+  async retry(): Promise<void> {
+    await this.tap(testIds.app.errorFallback.retry);
+  }
+}
+
+const account = testIds.profile.accountMenu;
+
+class AccountMenu extends ActionSheet<typeof account> {
+  constructor() {
+    super(account);
+  }
+
+  async open(): Promise<this> {
+    await this.tap(testIds.profile.avatarButton);
+    return this.waitForDisplayed();
+  }
+
+  async openProfile(): Promise<void> {
+    await (await this.open()).select('profile');
+  }
+
+  async openSettings(): Promise<void> {
+    await (await this.open()).select('settings');
+  }
+}
+
+export const tabBar = new TabBar();
+export const toast = new Toast();
+export const errorFallback = new ErrorFallback();
+export const accountMenu = new AccountMenu();
+export const makeCurrentProgramPrompt = new Sheet(testIds.profile.makeCurrent.program);
+export const makeCurrentJournalPrompt = new Sheet(testIds.profile.makeCurrent.journal);

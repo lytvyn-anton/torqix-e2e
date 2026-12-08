@@ -6,7 +6,7 @@ Black-box end-to-end tests for the Torqix mobile app, built with Appium, Webdriv
 
 ## Status
 
-Skeleton plus a single smoke test (app launches, login screen is visible). The Android build is what is currently exercised through the UiAutomator2 driver; iOS is not covered yet.
+The full testID registry and a screen-object layer for every feature are in place. Only the smoke spec exists so far: Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver; locators already resolve on iOS, but iOS is not covered yet.
 
 ## Prerequisites
 
@@ -21,10 +21,10 @@ Skeleton plus a single smoke test (app launches, login screen is visible). The A
 ```bash
 npm install
 npx appium driver install uiautomator2
-cp .env.example .env   # then set APP_PATH
+cp .env.example .env   # then set APP_PATH and the test account
 ```
 
-`APP_PATH` points at the `.apk`, as an absolute path or relative to the repository root. Keep the file outside the repository; `*.apk` is git-ignored.
+`APP_PATH` points at the `.apk`, as an absolute path or relative to the repository root. Keep the file outside the repository; `*.apk` is git-ignored. `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` are a dedicated test account; they are read only when a test signs in.
 
 ## Getting the .apk
 
@@ -75,25 +75,37 @@ Where results go:
 
 Always give a test its Qase ID: a test without one is not linked to any existing case. `qase.config.json` holds the non-secret defaults. If the workspace is on the EU cluster (`app-eu.qase.io`), set `QASE_TESTOPS_API_HOST=eu.qase.io`.
 
+## Architecture
+
+```
+test/
+  config/env.ts        typed access to environment variables
+  core/
+    test-ids.ts        every testID the app exposes, mirroring the app's testIds tree
+    locators.ts        testID → platform selector (Android resource-id, iOS accessibility id)
+    component.ts       Fragment / Component base: lookup, scroll-into-view, tap, type
+    screen.ts          Screen base: root + loading state
+  components/          reusable UI parts: TextField, sheets, choice groups, exercise editor, tab bar, toast
+  screens/<feature>/   one screen object per screen; screens/index.ts exports them all
+  flows/               multi-screen business steps (sign in, sign out)
+  data/                test data and credentials
+  specs/               *.e2e.ts, one per Qase suite (added as cases are automated)
+```
+
+Rules the layers follow:
+
+- **One source of locators.** Selectors are built only from `testIds`; no text, XPath or index locators. `test-ids.ts` mirrors the app's `testIds` tree key for key, so a lookup in the app source maps 1:1. When the app adds or renames a testID, change it here first.
+- **Specs talk to screens, never to selectors.** Screen objects expose intent (`signIn`, `choose('delete')`) and elements for assertions; they do not assert. Assertions live in specs and use `expect-webdriverio` matchers, which retry.
+- **No sleeps.** Every wait is on a condition (`waitForDisplayed`, `waitForLoaded`, `waitUntil`).
+- **Lists are addressed by entity.** Parameterised components (`programsScreen.card(id)`, `journalsTab.rowByName(name)`) resolve the entity ID from the item's testID.
+- **Each spec file is independent.** A session starts from a fresh install (`noReset: false`); a spec builds the state it needs through flows.
+- **Every test carries its Qase ID.**
+
+On failure a screenshot is saved to `logs/screenshots/`. With `CI` set, `.only` fails the run.
+
 ## Finding locators
 
-Locate elements by `testID` rather than text or position. In React Native on Android, `testID` becomes the `resource-id` and `accessibilityLabel` becomes `content-desc`.
-
-1. Install a build on the emulator and open the screen of interest.
-2. Open [Appium Inspector](https://github.com/appium/appium-inspector) and connect to `http://127.0.0.1:4723` with the same capabilities as in `wdio.conf.ts`.
-3. Select the element and read its `resource-id` (or `content-desc`).
-4. Add it to the matching page object under `test/pageobjects/`.
-
-Do not commit screenshots or page sources that show real user data.
-
-## Project layout
-
-```
-test/pageobjects/   page objects: locators and actions per screen
-test/specs/         specs, named *.e2e.ts (one per Qase suite; pending cases use it.skip)
-qase.config.json    non-secret Qase defaults (project TQX, reporting off)
-wdio.conf.ts        WebdriverIO configuration (reads APP_PATH from the environment)
-```
+In React Native on Android, `testID` becomes the `resource-id` and `accessibilityLabel` becomes `content-desc`. To confirm what a build actually exposes, open the screen and connect [Appium Inspector](https://github.com/appium/appium-inspector) to `http://127.0.0.1:4723` with the capabilities from `wdio.conf.ts`. Do not commit screenshots or page sources that show real user data.
 
 ## License
 
