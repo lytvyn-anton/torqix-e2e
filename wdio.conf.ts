@@ -1,60 +1,32 @@
-import 'dotenv/config';
+import { mkdir } from 'node:fs/promises';
 import qaseModule, { afterRunHook, beforeRunHook } from 'wdio-qase-reporter';
-import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { env } from '#config/env';
 
-// The shell profile exports the token as QASE_API_TOKEN; the reporter reads
-// QASE_TESTOPS_API_TOKEN. Accept either.
 process.env.QASE_TESTOPS_API_TOKEN ??= process.env.QASE_API_TOKEN;
 
-// wdio-qase-reporter is CommonJS: under ESM the default import is the whole
-// module object, with the reporter class on `.default`.
-const WDIOQaseReporter = (qaseModule as unknown as { default?: typeof qaseModule }).default ?? qaseModule;
+// CommonJS module: under ESM the reporter class sits on `.default`.
+const QaseReporter = (qaseModule as unknown as { default?: typeof qaseModule }).default ?? qaseModule;
 
-// The APK is the only thing this repo knows about the app. Its location comes
-// from the environment so no machine-specific path is ever committed.
-const appPath = process.env.APP_PATH;
-if (!appPath) {
-  throw new Error('APP_PATH is not set. Copy .env.example to .env and point it at a built .apk.');
-}
-const absoluteAppPath = resolve(appPath);
-if (!existsSync(absoluteAppPath)) {
-  throw new Error(`APP_PATH does not exist: ${absoluteAppPath}`);
-}
+const screenshotsDir = './logs/screenshots';
 
 export const config: WebdriverIO.Config = {
   runner: 'local',
   specs: ['./test/specs/**/*.e2e.ts'],
-
-  // One device, one spec at a time: an emulator cannot run sessions in parallel.
   maxInstances: 1,
 
   capabilities: [
     {
       platformName: 'Android',
       'appium:automationName': 'UiAutomator2',
-      'appium:deviceName': process.env.ANDROID_DEVICE_NAME ?? 'Android Emulator',
-      // Appium installs the APK and launches its default activity, so the
-      // package name does not have to be hard-coded here.
-      'appium:app': absoluteAppPath,
-      // Fresh install state for every session keeps specs independent.
+      'appium:deviceName': env.deviceName,
+      'appium:app': env.appPath,
       'appium:noReset': false,
       'appium:autoGrantPermissions': true,
       'appium:newCommandTimeout': 240,
     },
   ],
 
-  // The service starts and stops a local Appium server around the run, so
-  // `npm test` is the only command needed once the emulator is up.
-  services: [
-    [
-      'appium',
-      {
-        args: { address: '127.0.0.1', port: 4723 },
-        logPath: './logs',
-      },
-    ],
-  ],
+  services: [['appium', { args: { address: '127.0.0.1', port: 4723 }, logPath: './logs' }]],
   hostname: '127.0.0.1',
   port: 4723,
   path: '/',
@@ -62,26 +34,25 @@ export const config: WebdriverIO.Config = {
   framework: 'mocha',
   mochaOpts: {
     ui: 'bdd',
-    // First launch of a freshly installed React Native app is slow.
     timeout: 120_000,
+    forbidOnly: env.ci,
   },
 
-  // Results go to Qase only when QASE_MODE=testops (see README, "Qase").
-  // Settings live in qase.config.json and QASE_* variables; the token is
-  // never committed. The hooks create/complete the single run shared by workers.
   reporters: [
     'spec',
-    [
-      WDIOQaseReporter,
-      { disableWebdriverStepsReporting: true, disableWebdriverScreenshotsReporting: false },
-    ],
+    [QaseReporter, { disableWebdriverStepsReporting: true, disableWebdriverScreenshotsReporting: false }],
   ],
-  onPrepare: async () => {
-    await beforeRunHook();
+
+  onPrepare: () => beforeRunHook(),
+  onComplete: () => afterRunHook(),
+
+  afterTest: async (test, _context, { passed }) => {
+    if (passed) return;
+    await mkdir(screenshotsDir, { recursive: true });
+    const name = `${test.parent} ${test.title}`.replace(/[^\w-]+/g, '_').slice(0, 120);
+    await browser.saveScreenshot(`${screenshotsDir}/${name}.png`);
   },
-  onComplete: async () => {
-    await afterRunHook();
-  },
+
   logLevel: 'info',
   outputDir: './logs',
   waitforTimeout: 15_000,

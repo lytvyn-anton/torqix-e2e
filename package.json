@@ -5,6 +5,15 @@
   "description": "Black-box end-to-end tests for the Torqix mobile app (Appium + WebdriverIO + TypeScript)",
   "license": "MIT",
   "type": "module",
+  "imports": {
+    "#config/*": "./test/config/*.ts",
+    "#core/*": "./test/core/*.ts",
+    "#components/*": "./test/components/*.ts",
+    "#screens": "./test/screens/index.ts",
+    "#screens/*": "./test/screens/*.ts",
+    "#flows/*": "./test/flows/*.ts",
+    "#data/*": "./test/data/*.ts"
+  },
   "engines": {
     "node": ">=22.23.4 <23 || >=24.22.1 <25"
   },
