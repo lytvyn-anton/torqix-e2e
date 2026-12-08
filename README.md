@@ -39,7 +39,7 @@ aapt2 dump badging /path/to/app.apk | grep package:
 Start the emulator first, then:
 
 ```bash
-npm run typecheck   # static type check
+npm run check       # type check + import rules
 npm test            # all specs
 npm run test:smoke  # smoke spec only
 ```
@@ -99,7 +99,7 @@ Rules the layers follow:
 - **No sleeps.** Every wait is on a condition (`waitForDisplayed`, `waitForLoaded`, `waitUntil`).
 - **Lists are addressed by entity.** Parameterised components (`programsScreen.card(id)`, `journalsTab.rowByName(name)`) resolve the entity ID from the item's testID.
 - **Each spec file is independent.** A session starts from a fresh install (`noReset: false`); a spec builds the state it needs through flows.
-- **Imports across folders use aliases** (`#core/*`, `#components/*`, `#screens`, `#flows/*`, `#data/*`, `#config/*`, defined in `package.json` `imports`); only files in the same folder import each other with `./`.
+- **Every import uses an alias** (`#core/*`, `#components/*`, `#screens`, `#flows/*`, `#data/*`, `#config/*`, defined in `package.json` `imports`); relative imports are not used. `npm run lint:imports` fails on them.
 - **Every test carries its Qase ID.**
 
 On failure a screenshot is saved to `logs/screenshots/`. With `CI` set, `.only` fails the run.

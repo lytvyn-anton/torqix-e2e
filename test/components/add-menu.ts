@@ -1,5 +1,5 @@
 import { Component } from '#core/component';
-import { Sheet, type SheetItem } from './sheets';
+import { Sheet, type SheetItem } from '#components/sheets';
 
 export interface AddMenuIds {
   button: string;
