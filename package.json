@@ -23,6 +23,7 @@
     "@wdio/mocha-framework": "^10.1.0",
     "@wdio/spec-reporter": "^10.1.0",
     "appium": "^3.9.1",
+    "appium-uiautomator2-driver": "^8.7.3",
     "dotenv": "^18.0.10",
     "typescript": "^7.0.2",
     "webdriverio": "^10.1.0"
