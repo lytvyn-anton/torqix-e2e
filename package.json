@@ -15,7 +15,7 @@
     "#data/*": "./test/data/*.ts"
   },
   "engines": {
-    "node": ">=22.23.4 <23 || >=24.22.1 <25"
+    "node": ">=24.22.1 <25 || >=26.12.1 <27"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -24,21 +24,26 @@
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
-    "@types/node": "^24.19.4",
+    "@types/node": "^26.6.11",
     "@wdio/appium-service": "^10.1.1",
     "@wdio/cli": "^10.1.0",
     "@wdio/globals": "^10.1.0",
     "@wdio/local-runner": "^10.1.0",
     "@wdio/mocha-framework": "^10.1.0",
     "@wdio/spec-reporter": "^10.1.0",
-    "appium": "^3.9.1",
-    "appium-uiautomator2-driver": "^8.7.3",
+    "appium": "^4.0.2",
+    "appium-uiautomator2-driver": "^10.7.0",
     "dotenv": "^18.0.10",
     "typescript": "^7.0.2",
     "wdio-qase-reporter": "^1.10.0",
     "webdriverio": "^10.1.0"
   },
   "overrides": {
-    "ws": "^8.23.1"
+    "ws": "^8.23.1",
+    "minimatch": "^11.0.11",
+    "glob": "^14.0.8",
+    "@wdio/reporter": {
+      "diff": "^8.0.4"
+    }
   }
 }
