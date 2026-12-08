@@ -90,7 +90,7 @@ Do not commit screenshots or page sources that show real user data.
 
 ```
 test/pageobjects/   page objects: locators and actions per screen
-test/specs/         specs, named *.e2e.ts
+test/specs/         specs, named *.e2e.ts (one per Qase suite; pending cases use it.skip)
 qase.config.json    non-secret Qase defaults (project TQX, reporting off)
 wdio.conf.ts        WebdriverIO configuration (reads APP_PATH from the environment)
 ```
