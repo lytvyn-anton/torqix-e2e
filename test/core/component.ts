@@ -7,7 +7,7 @@ import {
   byText,
   testIdOf,
   type Scrollable,
-} from './locators';
+} from '#core/locators';
 
 export type RootId = string | readonly string[];
 

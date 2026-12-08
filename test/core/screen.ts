@@ -1,4 +1,4 @@
-import { Component, type ComponentOptions, type RootId } from './component';
+import { Component, type ComponentOptions, type RootId } from '#core/component';
 
 export interface ScreenOptions extends ComponentOptions {
   loading?: string | readonly string[];

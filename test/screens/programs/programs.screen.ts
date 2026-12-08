@@ -2,7 +2,7 @@ import { AddMenu } from '#components/add-menu';
 import { Screen } from '#core/screen';
 import { testIds } from '#core/test-ids';
 import { journalsTab } from '#screens/journal/journals-tab';
-import { ProgramCard } from './program-card';
+import { ProgramCard } from '#screens/programs/program-card';
 
 const ids = testIds.programs.list;
 
