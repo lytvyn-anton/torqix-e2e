@@ -10,7 +10,7 @@ Skeleton plus a single smoke test (app launches, login screen is visible). The A
 
 ## Prerequisites
 
-- Node.js 24 LTS (`nvm use` reads `.nvmrc`). Node 25 is not supported by WebdriverIO or Appium.
+- Node.js 26 LTS (`nvm use` reads `.nvmrc`); Node 24 LTS still works. Odd-numbered releases (25, 27) are not supported by WebdriverIO or Appium.
 - JDK 17 or newer, with `JAVA_HOME` set.
 - Android SDK with `ANDROID_HOME` set, and `adb` on your `PATH`.
 - A running Android emulator or a connected device (`adb devices` must list it as `device`).
