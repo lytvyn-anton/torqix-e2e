@@ -46,6 +46,35 @@ npm run test:smoke  # smoke spec only
 
 The WebdriverIO Appium service starts and stops a local Appium server for the run, so there is no need to launch Appium separately. Logs are written to `logs/`.
 
+## Qase
+
+Test cases live in the Qase project `TQX`. Link a test to its case by wrapping the title with the case ID, so results land on the right case:
+
+```ts
+import { qase } from 'wdio-qase-reporter';
+
+it(qase(123, 'User can log in'), async () => { /* ... */ });
+it(qase([124, 125], 'Covers two cases'), async () => { /* ... */ });
+```
+
+Reporting is off by default. To enable it, put these in `.env` (the token is never committed; create it in Qase under Apps > API tokens):
+
+```bash
+QASE_MODE=testops
+QASE_TESTOPS_API_TOKEN=...
+```
+
+Where results go:
+
+| Goal | Variables |
+|------|-----------|
+| New run (default title from `qase.config.json`) | none |
+| New named run, e.g. regression | `QASE_TESTOPS_RUN_TITLE="Regression 2026-12-08"` |
+| Run tied to a test plan | `QASE_TESTOPS_PLAN_ID=<id>` |
+| Add to an existing run | `QASE_TESTOPS_RUN_ID=<id>` (add `QASE_TESTOPS_RUN_COMPLETE=false` to keep it open) |
+
+Always give a test its Qase ID: a test without one is not linked to any existing case. `qase.config.json` holds the non-secret defaults. If the workspace is on the EU cluster (`app-eu.qase.io`), set `QASE_TESTOPS_API_HOST=eu.qase.io`.
+
 ## Finding locators
 
 Locate elements by `testID` rather than text or position. In React Native on Android, `testID` becomes the `resource-id` and `accessibilityLabel` becomes `content-desc`.
@@ -62,6 +91,7 @@ Do not commit screenshots or page sources that show real user data.
 ```
 test/pageobjects/   page objects: locators and actions per screen
 test/specs/         specs, named *.e2e.ts
+qase.config.json    non-secret Qase defaults (project TQX, reporting off)
 wdio.conf.ts        WebdriverIO configuration (reads APP_PATH from the environment)
 ```
 

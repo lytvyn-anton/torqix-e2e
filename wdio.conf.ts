@@ -1,6 +1,11 @@
 import 'dotenv/config';
+import qaseModule, { afterRunHook, beforeRunHook } from 'wdio-qase-reporter';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+
+// wdio-qase-reporter is CommonJS: under ESM the default import is the whole
+// module object, with the reporter class on `.default`.
+const WDIOQaseReporter = (qaseModule as unknown as { default?: typeof qaseModule }).default ?? qaseModule;
 
 // The APK is the only thing this repo knows about the app. Its location comes
 // from the environment so no machine-specific path is ever committed.
@@ -57,7 +62,22 @@ export const config: WebdriverIO.Config = {
     timeout: 120_000,
   },
 
-  reporters: ['spec'],
+  // Results go to Qase only when QASE_MODE=testops (see README, "Qase").
+  // Settings live in qase.config.json and QASE_* variables; the token is
+  // never committed. The hooks create/complete the single run shared by workers.
+  reporters: [
+    'spec',
+    [
+      WDIOQaseReporter,
+      { disableWebdriverStepsReporting: true, disableWebdriverScreenshotsReporting: false },
+    ],
+  ],
+  onPrepare: async () => {
+    await beforeRunHook();
+  },
+  onComplete: async () => {
+    await afterRunHook();
+  },
   logLevel: 'info',
   outputDir: './logs',
   waitforTimeout: 15_000,
