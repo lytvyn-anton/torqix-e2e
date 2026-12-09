@@ -53,7 +53,8 @@ export const config: WebdriverIO.Config = {
     await browser.saveScreenshot(`${screenshotsDir}/${name}.png`);
   },
 
-  logLevel: 'info',
+  // Quieter in CI: the run's console log is public, and info level echoes every command's arguments.
+  logLevel: env.ci ? 'warn' : 'info',
   outputDir: './logs',
   waitforTimeout: 15_000,
   connectionRetryCount: 2,
