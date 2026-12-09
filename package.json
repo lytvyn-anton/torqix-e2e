@@ -20,10 +20,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "wdio run wdio.conf.ts",
-    "test:smoke": "wdio run wdio.conf.ts --spec test/specs/smoke.e2e.ts",
-    "test:auth": "wdio run wdio.conf.ts --spec test/specs/auth.e2e.ts",
-    "lint:imports": "! grep -rnE \"from '\\.{1,2}/\" test wdio.conf.ts",
-    "check": "npm run typecheck && npm run lint:imports"
+    "lint:imports": "! grep -rnE \"from '\\.{1,2}/\" test scripts wdio.conf.ts",
+    "check:suites": "node scripts/check-suites.ts",
+    "check": "npm run typecheck && npm run lint:imports && npm run check:suites"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
@@ -39,7 +38,8 @@
     "dotenv": "^18.0.10",
     "typescript": "^7.0.2",
     "wdio-qase-reporter": "^1.10.0",
-    "webdriverio": "^10.1.0"
+    "webdriverio": "^10.1.0",
+    "yaml": "^2.9.1"
   },
   "overrides": {
     "ws": "^8.23.1",

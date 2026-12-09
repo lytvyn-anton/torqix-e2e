@@ -39,17 +39,25 @@ aapt2 dump badging /path/to/app.apk | grep package:
 Start the emulator first, then:
 
 ```bash
-npm run check       # type check + import rules
-npm test            # all specs
-npm run test:smoke  # smoke spec only
-npm run test:auth   # Auth suite only
+npm run check                  # type check, import rules, suite names vs the CI workflow
+npm test                       # all specs
+npm test -- --suite smoke      # one suite (smoke, auth)
 ```
+
+Suites are defined once, in `suites` of `wdio.conf.ts`. Adding one means adding its name to the `suite` choice in `.github/workflows/e2e.yml` too; `npm run check` fails when the two lists differ.
 
 The WebdriverIO Appium service starts and stops a local Appium server for the run, so there is no need to launch Appium separately. Logs are written to `logs/`.
 
 ## CI
 
-`.github/workflows/smoke-android.yml` runs the smoke spec on an emulator, using the APK from the latest successful `build-android.yml` run on the app repo's `main`. Start it by hand from the Actions tab. It needs four secrets in the `e2e-staging` environment (only `main` can use it): `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`, `TORQIX_ARTIFACTS_TOKEN` (a fine-grained token with `Actions: read` on the app repo) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
+`.github/workflows/e2e.yml` (workflow "E2E") runs the suite on an emulator against an Android build from the private app repo (`torqix`). It is meant for both platforms; only Android exists so far, and iOS will be one more `platform` option with nothing else platform-specific. Two ways to start it:
+
+- **From the app repo:** running `build-android.yml` there with `run_e2e` on builds the APK and sends a `repository_dispatch` (`app-build-ready`, payload `{run_id, sha, platform}`, IDs only). This workflow then tests exactly that build, suite `all`. GitHub runs `repository_dispatch` workflows from the default branch only, so changes to `e2e.yml` take effect after they are merged.
+- **By hand** (Actions tab): inputs `platform` and `suite` (`all` by default, `smoke`, `auth`). It takes the latest successful `build-android.yml` run on the app repo's `main`. If that APK has expired (3 days), the run fails and asks for a new `build-android.yml` run in `torqix`. The APK is found by listing the run's artifacts.
+
+The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / android` (success or failure, also when the run is cancelled or cannot get a build) on the built commit in `torqix`, linking back to the run. Runs share one test account, so a newer run cancels an older one that is still going (the older one reports failure on its commit).
+
+Secrets live in the `e2e-staging` environment (only `main` can use it): `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`, `TORQIX_ARTIFACTS_TOKEN` (fine-grained token, `Actions: read` on the app repo), `TORQIX_STATUS_TOKEN` (fine-grained token, `Commit statuses: write` on the app repo only; used only by the last job) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
 
 This repository is public: do not add `pull_request` triggers, and never upload logs, screenshots or videos unencrypted.
 
