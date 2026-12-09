@@ -36,7 +36,7 @@ class SignUpScreen extends Screen {
   }
 
   async goToSignIn(): Promise<void> {
-    await this.tap(ids.switchPrompt);
+    await this.tapTrailingLink(ids.switchPrompt);
   }
 }
 

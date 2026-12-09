@@ -1,5 +1,6 @@
 import { AddMenu } from '#components/add-menu';
 import { ActionSheet, Sheet } from '#components/sheets';
+import { timeouts } from '#config/timeouts';
 import { Component, type ComponentOptions } from '#core/component';
 import { Screen } from '#core/screen';
 import { testIds } from '#core/test-ids';
@@ -179,7 +180,7 @@ class HomeScreen extends Screen {
   readonly noWorkoutSheet = new Sheet(ids.noWorkoutSheet);
 
   constructor() {
-    super(ids.widgets, { loading: ids.loading });
+    super(ids.widgets, { loading: ids.loading, loadingTimeout: timeouts.screenLoad });
   }
 
   get loadError(): ChainablePromiseElement {

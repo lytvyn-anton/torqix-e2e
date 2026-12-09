@@ -42,6 +42,23 @@ export abstract class Fragment {
     await (await this.reveal(id)).click();
   }
 
+  /**
+   * Taps the inline link that follows a prompt ("Don't have an account? <Sign up>").
+   * The app tags only the prompt text; the link is a sibling with no testID, so it is
+   * addressed relative to the tagged element: just past its trailing edge, mid-height.
+   */
+  protected async tapTrailingLink(promptId: string): Promise<void> {
+    const prompt = await this.reveal(promptId);
+    const { x, y } = await prompt.getLocation();
+    const { width, height } = await prompt.getSize();
+    await driver
+      .action('pointer')
+      .move({ x: Math.round(x + width + height / 2), y: Math.round(y + height / 2) })
+      .down()
+      .up()
+      .perform();
+  }
+
   protected async type(id: string, value: string): Promise<void> {
     await (await this.reveal(id)).setValue(value);
   }
