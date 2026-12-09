@@ -1,4 +1,4 @@
-import { mkdir } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import qaseModule, { afterRunHook, beforeRunHook } from 'wdio-qase-reporter';
 import { env } from '#config/env';
 
@@ -7,7 +7,9 @@ process.env.QASE_TESTOPS_API_TOKEN ??= process.env.QASE_API_TOKEN;
 // CommonJS module: under ESM the reporter class sits on `.default`.
 const QaseReporter = (qaseModule as unknown as { default?: typeof qaseModule }).default ?? qaseModule;
 
-const screenshotsDir = './logs/screenshots';
+const artifactsDir = './logs/artifacts';
+// Keep screenshots and screen recordings for passing tests too (CI input `debug_artifacts`).
+const keepAll = process.env.DEBUG_ARTIFACTS === 'true';
 
 export const config: WebdriverIO.Config = {
   runner: 'local',
@@ -46,11 +48,17 @@ export const config: WebdriverIO.Config = {
   onPrepare: () => beforeRunHook(),
   onComplete: () => afterRunHook(),
 
+  beforeTest: async () => {
+    await browser.startRecordingScreen();
+  },
+
   afterTest: async (test, _context, { passed }) => {
-    if (passed) return;
-    await mkdir(screenshotsDir, { recursive: true });
-    const name = `${test.parent} ${test.title}`.replace(/[^\w-]+/g, '_').slice(0, 120);
-    await browser.saveScreenshot(`${screenshotsDir}/${name}.png`);
+    const video = await browser.stopRecordingScreen();
+    if (passed && !keepAll) return;
+    await mkdir(artifactsDir, { recursive: true });
+    const name = `${passed ? 'passed' : 'failed'}_${test.parent} ${test.title}`.replace(/[^\w-]+/g, '_').slice(0, 120);
+    await browser.saveScreenshot(`${artifactsDir}/${name}.png`);
+    await writeFile(`${artifactsDir}/${name}.mp4`, video, 'base64');
   },
 
   // Quieter in CI: the run's console log is public, and info level echoes every command's arguments.
