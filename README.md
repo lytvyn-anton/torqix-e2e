@@ -47,6 +47,17 @@ npm run test:auth   # Auth suite only
 
 The WebdriverIO Appium service starts and stops a local Appium server for the run, so there is no need to launch Appium separately. Logs are written to `logs/`.
 
+## CI
+
+`.github/workflows/smoke-android.yml` runs the smoke spec on an x86_64 emulator. Start it by hand from the Actions tab (`workflow_dispatch`). It takes the APK from the latest successful `build-android.yml` run on the app repo's `main` (or the run ID you pass), checks that the package is the preview build, and signs in against staging.
+
+Because this repository is public, the workflow is locked down:
+
+- Secrets live in the `e2e-staging` environment, which only `main` may use: `E2E_USER_EMAIL`, `E2E_USER_PASSWORD` (a staging account registered through the normal sign-up) and `TORQIX_ARTIFACTS_TOKEN` (a fine-grained token scoped to the app repo only, with `Actions: read` and nothing else).
+- There is no `pull_request` trigger, so code from a fork never runs with these secrets.
+- Actions are pinned to commit SHAs (the repository requires it), the default `GITHUB_TOKEN` is read-only, and `npm ci` runs with `--ignore-scripts`.
+- Nothing is uploaded. Appium logs and failure screenshots stay on the runner, and WebdriverIO logs at `warn` in CI so command arguments are not echoed to the public log.
+
 ## Qase
 
 Test cases live in the Qase project `TQX`. Link a test to its case by wrapping the title with the case ID, so results land on the right case:

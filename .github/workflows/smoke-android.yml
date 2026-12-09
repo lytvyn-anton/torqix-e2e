@@ -1,0 +1,140 @@
+name: Smoke (Android emulator)
+
+# Installs the preview APK built by the private torqix repo's "Build Android (preview APK)"
+# workflow on an x86_64 emulator and runs the smoke spec (sign in, land on Home) against staging.
+#
+# This repository is public, so the run is hardened:
+# - manual trigger only; no pull_request / pull_request_target, so fork code never sees secrets;
+# - secrets live in the `e2e-staging` environment, which only the main branch may deploy to;
+# - the cross-repo token is read-only (Actions: read on torqix) and only reaches the two steps
+#   that fetch the APK; the test account only reaches the test step;
+# - third-party actions are pinned to commit SHAs; npm installs run without lifecycle scripts;
+# - nothing is uploaded: Appium logs and failure screenshots stay on the runner, which is discarded.
+on:
+  workflow_dispatch:
+    inputs:
+      build_run_id:
+        description: Run ID of a torqix "Build Android (preview APK)" run on main. Empty = latest successful one.
+        required: false
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: smoke-android
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: e2e-staging
+    permissions:
+      contents: read
+    env:
+      TORQIX_REPO: lytvyn-anton/torqix
+      BUILD_WORKFLOW_PATH: .github/workflows/build-android.yml
+      EXPECTED_PACKAGE: com.anton.lytvyn02.torqix.preview
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Resolve the APK build
+        id: build
+        env:
+          GH_TOKEN: ${{ secrets.TORQIX_ARTIFACTS_TOKEN }}
+          INPUT_RUN_ID: ${{ inputs.build_run_id }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::TORQIX_ARTIFACTS_TOKEN is not set in the e2e-staging environment."
+            exit 1
+          fi
+          if [ -n "$INPUT_RUN_ID" ]; then
+            if ! [[ "$INPUT_RUN_ID" =~ ^[0-9]+$ ]]; then
+              echo "::error::build_run_id must be a number."
+              exit 1
+            fi
+            run_id="$INPUT_RUN_ID"
+          else
+            run_id=$(gh api "repos/$TORQIX_REPO/actions/workflows/build-android.yml/runs?branch=main&status=success&per_page=1" \
+              --jq '.workflow_runs[0].id // empty')
+            if [ -z "$run_id" ]; then
+              echo "::error::No successful build-android.yml run on torqix main."
+              exit 1
+            fi
+          fi
+          # Only accept a successful build of main from the expected workflow.
+          IFS=$'\t' read -r path branch conclusion sha < <(gh api "repos/$TORQIX_REPO/actions/runs/$run_id" \
+            --jq '[.path, .head_branch, .conclusion, .head_sha] | @tsv')
+          if [ "$path" != "$BUILD_WORKFLOW_PATH" ] || [ "$branch" != "main" ] || [ "$conclusion" != "success" ]; then
+            echo "::error::Run $run_id is not a successful $BUILD_WORKFLOW_PATH run on main ($path, $branch, $conclusion)."
+            exit 1
+          fi
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - name: Download the APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: torqix-android-preview-${{ steps.build.outputs.sha }}
+          path: ${{ runner.temp }}/apk
+          repository: ${{ env.TORQIX_REPO }}
+          run-id: ${{ steps.build.outputs.run_id }}
+          github-token: ${{ secrets.TORQIX_ARTIFACTS_TOKEN }}
+
+      - name: Verify the APK
+        env:
+          APK_DIR: ${{ runner.temp }}/apk
+          RUN_ID: ${{ steps.build.outputs.run_id }}
+          BUILD_SHA: ${{ steps.build.outputs.sha }}
+        run: |
+          set -euo pipefail
+          apk="$APK_DIR/app-release.apk"
+          aapt2=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2
+          package=$("$aapt2" dump packagename "$apk")
+          if [ "$package" != "$EXPECTED_PACKAGE" ]; then
+            echo "::error::APK package is $package, expected $EXPECTED_PACKAGE."
+            exit 1
+          fi
+          echo "APP_PATH=$apk" >> "$GITHUB_ENV"
+          {
+            echo "### APK under test"
+            echo "- torqix build run: \`$RUN_ID\`"
+            echo "- commit: \`$BUILD_SHA\`"
+            echo "- package: \`$package\`"
+            echo "- sha256: \`$(sha256sum "$apk" | cut -d' ' -f1)\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # No lifecycle scripts: nothing from the dependency tree runs at install time. Appium picks up
+      # the UiAutomator2 driver from devDependencies, so no `appium driver install` is needed.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Type check
+        run: npm run check
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Smoke on emulator
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        env:
+          E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: npm run test:smoke
