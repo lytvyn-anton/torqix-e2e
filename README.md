@@ -49,11 +49,11 @@ The WebdriverIO Appium service starts and stops a local Appium server for the ru
 
 ## CI
 
-`.github/workflows/smoke-android.yml` runs the smoke spec on an emulator, using the APK from the latest successful `build-android.yml` run on the app repo's `main`. Start it by hand from the Actions tab. It needs three secrets in the `e2e-staging` environment (only `main` can use it): `E2E_USER_EMAIL`, `E2E_USER_PASSWORD` and `TORQIX_ARTIFACTS_TOKEN` (a fine-grained token with `Actions: read` on the app repo).
+`.github/workflows/smoke-android.yml` runs the smoke spec on an emulator, using the APK from the latest successful `build-android.yml` run on the app repo's `main`. Start it by hand from the Actions tab. It needs four secrets in the `e2e-staging` environment (only `main` can use it): `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`, `TORQIX_ARTIFACTS_TOKEN` (a fine-grained token with `Actions: read` on the app repo) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
 
 This repository is public: do not add `pull_request` triggers, and never upload logs, screenshots or videos unencrypted.
 
-When a run fails (or is started with `debug_artifacts`), it uploads `debug-encrypted`: the `logs/` folder (Appium log, screenshots, screen recordings), encrypted to `.github/debug-artifacts.age.pub`. Only the matching private key can open it:
+When a run fails (or is started with `debug_artifacts`), it uploads `debug-encrypted`: the `logs/` folder (Appium log, screenshots, screen recordings), encrypted to the public key in the `DEBUG_ARTIFACTS_AGE_RECIPIENT` secret. Only the matching private key can open it:
 
 ```bash
 gh run download <run-id> -n debug-encrypted
