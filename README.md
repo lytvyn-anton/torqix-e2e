@@ -51,7 +51,14 @@ The WebdriverIO Appium service starts and stops a local Appium server for the ru
 
 `.github/workflows/smoke-android.yml` runs the smoke spec on an emulator, using the APK from the latest successful `build-android.yml` run on the app repo's `main`. Start it by hand from the Actions tab. It needs three secrets in the `e2e-staging` environment (only `main` can use it): `E2E_USER_EMAIL`, `E2E_USER_PASSWORD` and `TORQIX_ARTIFACTS_TOKEN` (a fine-grained token with `Actions: read` on the app repo).
 
-This repository is public: do not add `pull_request` triggers or upload logs and screenshots from this workflow.
+This repository is public: do not add `pull_request` triggers, and never upload logs, screenshots or videos unencrypted.
+
+When a run fails (or is started with `debug_artifacts`), it uploads `debug-encrypted`: the `logs/` folder (Appium log, screenshots, screen recordings), encrypted to `.github/debug-artifacts.age.pub`. Only the matching private key can open it:
+
+```bash
+gh run download <run-id> -n debug-encrypted
+age -d -i ~/.config/age/torqix-e2e.key debug.tar.gz.age | tar xz
+```
 
 ## Qase
 
@@ -109,7 +116,7 @@ Rules the layers follow:
 - **Every import uses an alias** (`#core/*`, `#components/*`, `#screens`, `#flows/*`, `#data/*`, `#config/*`, defined in `package.json` `imports`); relative imports are not used. `npm run lint:imports` fails on them.
 - **Every test carries its Qase ID.**
 
-On failure a screenshot is saved to `logs/screenshots/`. With `CI` set, `.only` fails the run.
+On failure a screenshot and a screen recording are saved to `logs/artifacts/` (for every test with `DEBUG_ARTIFACTS=true`). With `CI` set, `.only` fails the run.
 
 ## Known gaps
 
