@@ -11,5 +11,5 @@
     "noEmit": true,
     "types": ["node", "@wdio/globals/types", "@wdio/mocha-framework"]
   },
-  "include": ["wdio.conf.ts", "test/**/*.ts"]
+  "include": ["wdio.conf.ts", "test/**/*.ts", "scripts/**/*.ts"]
 }

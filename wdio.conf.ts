@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, rm, writeFile } from 'node:fs/promises';
 import qaseModule, { afterRunHook, beforeRunHook } from 'wdio-qase-reporter';
 import { env } from '#config/env';
 
@@ -8,12 +8,21 @@ process.env.QASE_TESTOPS_API_TOKEN ??= process.env.QASE_API_TOKEN;
 const QaseReporter = (qaseModule as unknown as { default?: typeof qaseModule }).default ?? qaseModule;
 
 const artifactsDir = './logs/artifacts';
+// One JSON line per finished test ({"passed": boolean}); CI sums them for the commit status and job summary.
+const resultsFile = './logs/results.ndjson';
 // Keep screenshots and screen recordings for passing tests too (CI input `debug_artifacts`).
 const keepAll = process.env.DEBUG_ARTIFACTS === 'true';
 
 export const config: WebdriverIO.Config = {
   runner: 'local',
   specs: ['./test/specs/**/*.e2e.ts'],
+  // Run one with `wdio run wdio.conf.ts --suite <name>`; no --suite runs every spec.
+  // Single source of suite names: `npm run check` compares them with the `suite` options in
+  // .github/workflows/e2e.yml, so add a new suite in both places.
+  suites: {
+    smoke: ['./test/specs/smoke.e2e.ts'],
+    auth: ['./test/specs/auth.e2e.ts'],
+  },
   maxInstances: 1,
 
   capabilities: [
@@ -45,7 +54,11 @@ export const config: WebdriverIO.Config = {
     [QaseReporter, { disableWebdriverStepsReporting: true, disableWebdriverScreenshotsReporting: false }],
   ],
 
-  onPrepare: () => beforeRunHook(),
+  onPrepare: async () => {
+    await mkdir('./logs', { recursive: true });
+    await rm(resultsFile, { force: true });
+    return beforeRunHook();
+  },
   onComplete: () => afterRunHook(),
 
   beforeTest: async () => {
@@ -53,6 +66,7 @@ export const config: WebdriverIO.Config = {
   },
 
   afterTest: async (test, _context, { passed }) => {
+    await appendFile(resultsFile, `${JSON.stringify({ passed })}\n`);
     const video = await browser.stopRecordingScreen();
     if (passed && !keepAll) return;
     await mkdir(artifactsDir, { recursive: true });
