@@ -1,15 +1,6 @@
 name: Smoke (Android emulator)
 
-# Installs the preview APK built by the private torqix repo's "Build Android (preview APK)"
-# workflow on an x86_64 emulator and runs the smoke spec (sign in, land on Home) against staging.
-#
-# This repository is public, so the run is hardened:
-# - manual trigger only; no pull_request / pull_request_target, so fork code never sees secrets;
-# - secrets live in the `e2e-staging` environment, which only the main branch may deploy to;
-# - the cross-repo token is read-only (Actions: read on torqix) and only reaches the two steps
-#   that fetch the APK; the test account only reaches the test step;
-# - third-party actions are pinned to commit SHAs; npm installs run without lifecycle scripts;
-# - nothing is uploaded: Appium logs and failure screenshots stay on the runner, which is discarded.
+# Smoke spec on an emulator, using the preview APK from torqix's build-android.yml. See README > CI.
 on:
   workflow_dispatch:
     inputs:
@@ -112,8 +103,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
 
-      # No lifecycle scripts: nothing from the dependency tree runs at install time. Appium picks up
-      # the UiAutomator2 driver from devDependencies, so no `appium driver install` is needed.
+      # Appium finds the UiAutomator2 driver in devDependencies; no `appium driver install` needed.
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
