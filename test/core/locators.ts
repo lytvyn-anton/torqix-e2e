@@ -32,11 +32,24 @@ export function byText(text: string): string {
     : `android=new UiSelector().text(${JSON.stringify(text)})`;
 }
 
-export function byTestIdScrolledIntoView(id: string, scrollable: Scrollable): string {
-  const container = scrollable === true ? 'new UiSelector().scrollable(true)' : resourceId(scrollable);
-  return `android=new UiScrollable(${container}).scrollIntoView(${resourceId(id)})`;
+/** The scroll container: by testID, or (`true`) the first scrollable view on screen. */
+export function byScrollable(scrollable: Scrollable): string {
+  if (scrollable !== true) return byTestId(scrollable);
+  return driver.isIOS
+    ? '-ios class chain:**/XCUIElementTypeScrollView'
+    : 'android=new UiSelector().scrollable(true)';
 }
 
 export async function testIdOf(element: WebdriverIO.Element): Promise<string> {
   return (await element.getAttribute(driver.isIOS ? 'name' : 'resource-id')) ?? '';
+}
+
+/**
+ * Where a radio or checkbox keeps its state. On Android `checked` is reliable for both; `selected`
+ * is set on radios only, so `isSelected()` / `toBeSelected()` misread checkboxes.
+ */
+export const checkedState = driver.isIOS ? { attribute: 'value', on: '1' } : { attribute: 'checked', on: 'true' };
+
+export async function isChecked(element: WebdriverIO.Element): Promise<boolean> {
+  return (await element.getAttribute(checkedState.attribute)) === checkedState.on;
 }

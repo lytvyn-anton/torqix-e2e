@@ -6,7 +6,7 @@ Black-box end-to-end tests for the Torqix mobile app, built with Appium, Webdriv
 
 ## Status
 
-The full testID registry and a screen-object layer for every feature are in place. The smoke spec and the Auth suite (Qase cases 2-6, 10, 11) exist; further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver; locators already resolve on iOS, but iOS is not covered yet.
+The full testID registry and a screen-object layer for every feature are in place. The smoke spec, the Auth suite (Qase cases 2-6, 10, 11) and the Profile suite (Qase 12, 13) exist; further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver; locators already resolve on iOS, but iOS is not covered yet.
 
 ## Prerequisites
 
@@ -36,15 +36,17 @@ aapt2 dump badging /path/to/app.apk | grep package:
 
 ## Running
 
-Start the emulator first, then:
+Start the emulator first (give it at least 4 GB of RAM, e.g. `emulator -avd <name> -memory 4096`), then:
 
 ```bash
 npm run check                  # type check, import rules, suite names vs the CI workflow
 npm test                       # all specs
-npm test -- --suite smoke      # one suite (smoke, auth)
+npm test -- --suite smoke      # one suite (smoke, auth, profile)
 ```
 
 Suites are defined once, in `suites` of `wdio.conf.ts`. Adding one means adding its name to the `suite` choice in `.github/workflows/e2e.yml` too; `npm run check` fails when the two lists differ.
+
+On macOS, keep the machine awake for a long run (`caffeinate -i npm test`): if it sleeps, Appium commands stall for minutes and tests time out.
 
 The WebdriverIO Appium service starts and stops a local Appium server for the run, so there is no need to launch Appium separately. Logs are written to `logs/`.
 
@@ -53,7 +55,7 @@ The WebdriverIO Appium service starts and stops a local Appium server for the ru
 `.github/workflows/e2e.yml` (workflow "E2E") runs the suite on an emulator against an Android build from the private app repo (`torqix`). It is meant for both platforms; only Android exists so far, and iOS will be one more `platform` option with nothing else platform-specific. Two ways to start it:
 
 - **From the app repo:** running `build-android.yml` there with `run_e2e` on builds the APK and sends a `repository_dispatch` (`app-build-ready`, payload `{run_id, sha, platform}`, IDs only). This workflow then tests exactly that build, suite `all`. GitHub runs `repository_dispatch` workflows from the default branch only, so changes to `e2e.yml` take effect after they are merged.
-- **By hand** (Actions tab): inputs `platform` and `suite` (`all` by default, `smoke`, `auth`). It takes the latest successful `build-android.yml` run on the app repo's `main`. If that APK has expired (3 days), the run fails and asks for a new `build-android.yml` run in `torqix`. The APK is found by listing the run's artifacts.
+- **By hand** (Actions tab): inputs `platform` and `suite` (`all` by default, `smoke`, `auth`, `profile`). It takes the latest successful `build-android.yml` run on the app repo's `main`. If that APK has expired (3 days), the run fails and asks for a new `build-android.yml` run in `torqix`. The APK is found by listing the run's artifacts.
 
 The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / android` (success or failure, also when the run is cancelled or cannot get a build) on the built commit in `torqix`, linking back to the run. Runs share one test account, so a newer run cancels an older one that is still going (the older one reports failure on its commit).
 
@@ -118,7 +120,9 @@ Rules the layers follow:
 
 - **One source of locators.** Selectors are built only from `testIds`; no text, XPath or index locators. `test-ids.ts` mirrors the app's `testIds` tree key for key, so a lookup in the app source maps 1:1. When the app adds or renames a testID, change it here first.
 - **Specs talk to screens, never to selectors.** Screen objects expose intent (`signIn`, `choose('delete')`) and elements for assertions; they do not assert. Assertions live in specs and use `expect-webdriverio` matchers, which retry.
-- **No sleeps.** Every wait is on a condition (`waitForDisplayed`, `waitForLoaded`, `waitUntil`).
+- **No sleeps.** Every wait is on a condition (`waitForDisplayed`, `waitForLoaded`, `waitUntil`). UiAutomator2's own idle wait is turned off (`waitForIdleTimeout: 0`): animated screens never go idle and each command would wait 10 s.
+- **Scrolling is bounded.** An element in a scroll container is reached by `mobile: scrollGesture`, at most 10 swipes each way; `UiScrollable.scrollIntoView` is not used, as it can run for minutes on a re-rendering list.
+- **Radio and checkbox state is read from `checked`** (`expectChecked` in `#core/matchers`); `toBeSelected` misreads checkboxes on Android.
 - **Lists are addressed by entity.** Parameterised components (`programsScreen.card(id)`, `journalsTab.rowByName(name)`) resolve the entity ID from the item's testID.
 - **Each spec file is independent.** A session starts from a fresh install (`noReset: false`); a spec builds the state it needs through flows.
 - **Every import uses an alias** (`#core/*`, `#components/*`, `#screens`, `#flows/*`, `#data/*`, `#config/*`, defined in `package.json` `imports`); relative imports are not used. `npm run lint:imports` fails on them.
@@ -130,6 +134,8 @@ On failure a screenshot and a screen recording are saved to `logs/artifacts/` (f
 
 - **Successful sign-up (Qase 1) is not automated.** It would create a real account and send a confirmation email on every run, and the backend rate-limits that. It needs a throwaway backend or a way to delete the accounts it creates.
 - **The sign-up / sign-in switch link has no testID.** The app tags only the prompt text ("Don't have an account?"), so the link after it is tapped relative to that element (`tapTrailingLink`). Tagging the link in the app would remove this workaround.
+- **Profile save failure (Qase 14) and the empty states (Qase 15, 32, 42, 47, 51) are not automated.** The test account keeps its programs, journals and profile; empty states need a second, empty account, and the save failure needs the network cut mid-test.
+- **The shared account's profile alternates between two fixtures.** Profile tests save whichever of the two in `#data/profiles` is not stored, so every save is a real change.
 - **State is reset with `pm clear`**, so `resetApp` is Android only.
 
 ## Finding locators

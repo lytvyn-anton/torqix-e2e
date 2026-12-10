@@ -2,14 +2,17 @@ import { $, $$, driver } from '@wdio/globals';
 import {
   byAnyTestId,
   byEntityPrefix,
+  byScrollable,
   byTestId,
-  byTestIdScrolledIntoView,
   byText,
   testIdOf,
   type Scrollable,
 } from '#core/locators';
 
 export type RootId = string | readonly string[];
+
+/** Swipes per direction before giving up on finding an element in a scroll container. */
+const MAX_SWIPES = 10;
 
 export interface ComponentOptions {
   scrollable?: Scrollable;
@@ -29,13 +32,32 @@ export abstract class Fragment {
   protected async reveal(id: string): Promise<WebdriverIO.Element> {
     const { scrollable } = this.options;
     if (scrollable && driver.isAndroid && !(await this.element(id).isDisplayed())) {
-      await $(byTestIdScrolledIntoView(id, scrollable)).waitForExist({
-        timeoutMsg: `${id} was not found by scrolling ${this}`,
-      });
+      await this.scrollTo(id, scrollable);
     }
     const target = await this.element(id);
     await target.waitForDisplayed({ timeoutMsg: `${id} is not displayed in ${this}` });
     return target;
+  }
+
+  /**
+   * Swipes the container down, then up, until `id` is on screen: at most MAX_SWIPES each way, and
+   * only while the container can still move. (UiScrollable.scrollIntoView is not used: on a
+   * React Native list that re-renders while it scrolls it can run for minutes.)
+   */
+  private async scrollTo(id: string, scrollable: Scrollable): Promise<void> {
+    const container = await $(byScrollable(scrollable));
+    await container.waitForDisplayed({ timeoutMsg: `${this} has no scroll container to find ${id} in` });
+    for (const direction of ['down', 'up'] as const) {
+      for (let swipe = 0; swipe < MAX_SWIPES; swipe++) {
+        const canScrollMore = await driver.execute('mobile: scrollGesture', {
+          elementId: container.elementId,
+          direction,
+          percent: 0.6,
+        });
+        if (await this.element(id).isDisplayed()) return;
+        if (!canScrollMore) break;
+      }
+    }
   }
 
   protected async tap(id: string): Promise<void> {
@@ -95,6 +117,14 @@ export abstract class Component extends Fragment {
 
   get root(): ChainablePromiseElement {
     return typeof this.rootId === 'string' ? this.element(this.rootId) : $(byAnyTestId(this.rootId));
+  }
+
+  /** The root, scrolled into view first: for assertions on an element that may be below the fold. */
+  revealed(): Promise<WebdriverIO.Element> {
+    if (typeof this.rootId !== 'string') {
+      throw new Error(`${this} has several possible roots; reveal one of them by its id`);
+    }
+    return this.reveal(this.rootId);
   }
 
   async waitForDisplayed(): Promise<this> {

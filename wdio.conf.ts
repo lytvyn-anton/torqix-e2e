@@ -22,6 +22,7 @@ export const config: WebdriverIO.Config = {
   suites: {
     smoke: ['./test/specs/smoke.e2e.ts'],
     auth: ['./test/specs/auth.e2e.ts'],
+    profile: ['./test/specs/profile.e2e.ts'],
   },
   maxInstances: 1,
 
@@ -60,6 +61,13 @@ export const config: WebdriverIO.Config = {
     return beforeRunHook();
   },
   onComplete: () => afterRunHook(),
+
+  before: async () => {
+    // Before every command UiAutomator2 waits up to 10 s for the app to go idle. Screens with a
+    // running animation never do, so each tap cost 10 s and one scroll gesture minutes.
+    // Every wait in this suite is on a condition, so the idle wait is not needed.
+    if (driver.isAndroid) await driver.updateSettings({ waitForIdleTimeout: 0 });
+  },
 
   beforeTest: async () => {
     await browser.startRecordingScreen();

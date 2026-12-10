@@ -1,9 +1,12 @@
 import { ChipField, OptionGroup } from '#components/choice';
 import { ConfirmSheet } from '#components/sheets';
 import { TextField } from '#components/text-field';
+import { timeouts } from '#config/timeouts';
 import { type ComponentOptions } from '#core/component';
+import { isChecked } from '#core/locators';
 import { Screen } from '#core/screen';
 import { testIds } from '#core/test-ids';
+import { allEquipment, type Equipment, type Profile } from '#data/profiles';
 
 const ids = testIds.profile.screen;
 const inForm: ComponentOptions = { scrollable: true };
@@ -30,7 +33,7 @@ class ProfileScreen extends Screen {
   readonly discardSheet = new ConfirmSheet(ids.discard);
 
   constructor() {
-    super(ids.sectionBody, { loading: ids.loading, ...inForm });
+    super(ids.sectionBody, { loading: ids.loading, loadingTimeout: timeouts.screenLoad, ...inForm });
   }
 
   get loadError(): ChainablePromiseElement {
@@ -47,6 +50,29 @@ class ProfileScreen extends Screen {
     if (weight !== undefined) await this.weight.fill(weight);
   }
 
+  /** Fills every field of the form; does not save. */
+  async fill(profile: Profile): Promise<void> {
+    await this.fillBody(profile);
+    await this.goal.select(profile.goal);
+    await this.level.select(profile.level);
+    await this.availableDaysPerWeek.select(profile.daysPerWeek);
+    await this.sessionMinutes.select(profile.sessionMinutes);
+    await this.preferredProgramWeeks.select(profile.programWeeks);
+    await this.defaultRest.select(profile.restSeconds);
+    // Equipment is only rendered for a location that has it, so set the location first.
+    await this.location.select(profile.location);
+    if (profile.equipment) await this.setEquipment(profile.equipment);
+    await this.split.select(profile.split);
+  }
+
+  /** Equipment is a multi-select: toggles each item so that exactly `wanted` ends up selected. */
+  async setEquipment(wanted: readonly Equipment[]): Promise<void> {
+    for (const item of allEquipment) {
+      const option = await this.reveal(ids.equipment.option(item));
+      if ((await isChecked(option)) !== wanted.includes(item)) await option.click();
+    }
+  }
+
   async allowRestAlerts(): Promise<void> {
     await this.tap(ids.restAlertsAllow);
   }
@@ -55,6 +81,7 @@ class ProfileScreen extends Screen {
     await this.tap(ids.loadErrorSignOut);
   }
 
+  /** Taps Save. On success the app closes Profile by itself (back to the previous screen). */
   async save(): Promise<void> {
     await this.tap(ids.save);
   }

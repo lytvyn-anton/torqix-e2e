@@ -19,6 +19,11 @@ export class OptionGroup extends Fragment {
     return this.element(this.ids.option(value));
   }
 
+  /** The option, scrolled into view first (for assertions). */
+  revealedOption(value: ChoiceValue): Promise<WebdriverIO.Element> {
+    return this.reveal(this.ids.option(value));
+  }
+
   async select(value: ChoiceValue): Promise<void> {
     await this.tap(this.ids.option(value));
   }
@@ -48,6 +53,11 @@ export class ChipField extends Component {
 
   chip(value: ChoiceValue): ChainablePromiseElement {
     return this.element(this.ids.chip(value));
+  }
+
+  /** The chip, scrolled into view first (for assertions). */
+  revealedChip(value: ChoiceValue): Promise<WebdriverIO.Element> {
+    return this.reveal(this.ids.chip(value));
   }
 
   async select(value: ChoiceValue): Promise<void> {

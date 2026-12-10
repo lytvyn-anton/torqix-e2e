@@ -21,7 +21,7 @@ on:
       suite:
         description: Suite (names come from wdio.conf.ts; "all" runs every spec)
         type: choice
-        options: [all, smoke, auth]
+        options: [all, smoke, auth, profile]
         default: all
       debug_artifacts:
         description: Upload encrypted screenshots and videos even if the tests pass
