@@ -1,9 +1,11 @@
 import { driver } from '@wdio/globals';
 
-function appId(): string {
-  const id = (driver.capabilities as Record<string, unknown>).appPackage;
+/** The app under test as the session reported it: its package on Android, its bundle id on iOS. */
+export function appId(): string {
+  const capability = driver.isIOS ? 'bundleId' : 'appPackage';
+  const id = (driver.capabilities as Record<string, unknown>)[capability];
   if (typeof id !== 'string') {
-    throw new Error('The session did not report an appPackage; cannot reset the app.');
+    throw new Error(`The session did not report ${capability}; cannot tell which app is under test.`);
   }
   return id;
 }
