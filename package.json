@@ -38,8 +38,9 @@
     "@wdio/mocha-framework": "^10.1.0",
     "@wdio/spec-reporter": "^10.1.0",
     "allure": "^3.34.1",
-    "appium": "^4.0.2",
-    "appium-uiautomator2-driver": "^10.7.0",
+    "appium": "^4.1.0",
+    "appium-uiautomator2-driver": "^10.8.6",
+    "appium-xcuitest-driver": "^13.10.0",
     "dotenv": "^18.0.10",
     "typescript": "^7.0.2",
     "wdio-qase-reporter": "^1.10.0",
@@ -47,8 +48,9 @@
     "yaml": "^2.9.1"
   },
   "overrides": {
+    "appium": "$appium",
     "ws": "^8.23.1",
-    "minimatch": "^11.0.11",
+    "minimatch": "^11.0.13",
     "glob": "^14.0.8",
     "@wdio/reporter": {
       "diff": "^8.0.4"

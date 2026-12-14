@@ -57,6 +57,53 @@ function fileName(passed: boolean, test: { parent: string; title: string }, atte
   return `${prefix}_${test.parent} ${test.title}`.replace(/[^\w-]+/g, '_').slice(0, 120);
 }
 
+/** Android emulator, UiAutomator2. The default platform. */
+function androidCapabilities(): WebdriverIO.Capabilities {
+  return {
+    platformName: 'Android',
+    'appium:automationName': 'UiAutomator2',
+    'appium:deviceName': env.deviceName,
+    'appium:app': env.appPath,
+    'appium:noReset': false,
+    'appium:autoGrantPermissions': true,
+    'appium:newCommandTimeout': 240,
+    // Appium keeps only the last 10,000 logcat lines, and the google_apis emulator writes ~400 a
+    // second, almost all from Google services: a test's first seconds were already gone by its
+    // end. Keep only what explains a failure: Java and native crashes (AndroidRuntime, DEBUG,
+    // libc), processes dying or not responding (ActivityManager), memory kills (lowmemorykiller),
+    // and React Native's own logs. The driver requires an array; WebdriverIO's type says string.
+    'appium:logcatFilterSpecs': [
+      'AndroidRuntime:V',
+      'DEBUG:V',
+      'libc:W',
+      'ActivityManager:I',
+      'lowmemorykiller:I',
+      'ReactNativeJS:V',
+      'ReactNative:V',
+      '*:S',
+    ] as unknown as string,
+  };
+}
+
+/**
+ * iOS simulator, XCUITest (`PLATFORM=ios`). Permission prompts are not accepted automatically:
+ * `autoAcceptAlerts` would also accept the app's own confirmation dialogs.
+ */
+function iosCapabilities(): WebdriverIO.Capabilities {
+  return {
+    platformName: 'iOS',
+    'appium:automationName': 'XCUITest',
+    'appium:deviceName': env.ios.deviceName,
+    'appium:platformVersion': env.ios.platformVersion,
+    'appium:app': env.appPath,
+    'appium:bundleId': env.ios.bundleId,
+    'appium:noReset': false,
+    'appium:newCommandTimeout': 240,
+    // The first session builds WebDriverAgent with xcodebuild, which takes minutes on a cold cache.
+    'appium:wdaLaunchTimeout': 240_000,
+  };
+}
+
 export const config: WebdriverIO.Config = {
   runner: 'local',
   specs: ['./test/specs/**/*.e2e.ts'],
@@ -70,32 +117,7 @@ export const config: WebdriverIO.Config = {
   },
   maxInstances: 1,
 
-  capabilities: [
-    {
-      platformName: 'Android',
-      'appium:automationName': 'UiAutomator2',
-      'appium:deviceName': env.deviceName,
-      'appium:app': env.appPath,
-      'appium:noReset': false,
-      'appium:autoGrantPermissions': true,
-      'appium:newCommandTimeout': 240,
-      // Appium keeps only the last 10,000 logcat lines, and the google_apis emulator writes ~400 a
-      // second, almost all from Google services: a test's first seconds were already gone by its
-      // end. Keep only what explains a failure: Java and native crashes (AndroidRuntime, DEBUG,
-      // libc), processes dying or not responding (ActivityManager), memory kills (lowmemorykiller),
-      // and React Native's own logs. The driver requires an array; WebdriverIO's type says string.
-      'appium:logcatFilterSpecs': [
-        'AndroidRuntime:V',
-        'DEBUG:V',
-        'libc:W',
-        'ActivityManager:I',
-        'lowmemorykiller:I',
-        'ReactNativeJS:V',
-        'ReactNative:V',
-        '*:S',
-      ] as unknown as string,
-    },
-  ],
+  capabilities: [env.platform === 'ios' ? iosCapabilities() : androidCapabilities()],
 
   services: [['appium', { args: { address: '127.0.0.1', port: 4723 }, logPath: './logs' }]],
   hostname: '127.0.0.1',
