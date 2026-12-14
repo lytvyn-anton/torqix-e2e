@@ -24,7 +24,7 @@ on:
         options: [all, smoke, auth, profile]
         default: all
       debug_artifacts:
-        description: Upload encrypted screenshots and videos even if the tests pass
+        description: Keep screenshots and videos of passing tests too (encrypted report)
         type: boolean
         default: false
 
@@ -121,6 +121,7 @@ jobs:
     outputs:
       passed: ${{ steps.counts.outputs.passed }}
       failed: ${{ steps.counts.outputs.failed }}
+      flaky: ${{ steps.counts.outputs.flaky }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -176,20 +177,34 @@ jobs:
             adb shell getprop ro.build.version.release
             if [ "$SUITE" = all ]; then npm test; else npm test -- --suite "$SUITE"; fi
 
-      # wdio.conf.ts appends one line per finished test to logs/results.ndjson.
-      - name: Count results
+      # Public part of the report: counts and cleaned failure lines (see scripts/report-summary.ts),
+      # read from the Allure results. The E2E_* secrets are here only so the script can redact them.
+      - name: Test summary
         id: counts
-        if: always()
-        run: |
-          if [ -s logs/results.ndjson ]; then
-            jq -s -r '"passed=\(map(select(.passed)) | length)\nfailed=\(map(select(.passed | not)) | length)"' \
-              logs/results.ndjson >> "$GITHUB_OUTPUT"
-          fi
+        if: ${{ !cancelled() }}
+        env:
+          PLATFORM: ${{ needs.resolve.outputs.platform }}
+          SUITE: ${{ needs.resolve.outputs.suite }}
+          E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
+          E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+        run: node scripts/report-summary.ts
 
-      # logs/ holds the Appium log (typed text included), screenshots and videos, so it is only
-      # uploaded encrypted to the DEBUG_ARTIFACTS_AGE_RECIPIENT public key. Decrypt: see README > CI.
-      - name: Encrypt debug artifacts
-        if: failure() || inputs.debug_artifacts
+      # Visual Allure 3 report (allurerc.mjs): one self-contained HTML file with steps, retries,
+      # screenshots and screen recordings. It goes only into the encrypted artifact below.
+      - name: Build the Allure report
+        if: ${{ !cancelled() && hashFiles('logs/allure-results/*-result.json') != '' }}
+        env:
+          PLATFORM: ${{ needs.resolve.outputs.platform }}
+          SUITE: ${{ needs.resolve.outputs.suite }}
+          TORQIX_SHA: ${{ needs.resolve.outputs.sha }}
+          TORQIX_RUN_ID: ${{ needs.resolve.outputs.run_id }}
+        run: npx allure generate logs/allure-results
+
+      # logs/ holds the Allure report, the Appium log (typed text included), screenshots and
+      # videos, so it is only uploaded encrypted to the DEBUG_ARTIFACTS_AGE_RECIPIENT public key.
+      # Open it with `npm run report:open -- <run-id>` (README > CI).
+      - name: Encrypt the report
+        if: ${{ !cancelled() }}
         env:
           AGE_RECIPIENT: ${{ secrets.DEBUG_ARTIFACTS_AGE_RECIPIENT }}
         run: |
@@ -197,14 +212,14 @@ jobs:
           echo "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  $RUNNER_TEMP/age.tgz" | sha256sum -c -
           tar xzf "$RUNNER_TEMP/age.tgz" -C "$RUNNER_TEMP"
           mkdir -p "$RUNNER_TEMP/out" logs
-          tar czf - logs | "$RUNNER_TEMP/age/age" -r "$AGE_RECIPIENT" -o "$RUNNER_TEMP/out/debug.tar.gz.age"
+          tar czf - logs | "$RUNNER_TEMP/age/age" -r "$AGE_RECIPIENT" -o "$RUNNER_TEMP/out/report.tar.gz.age"
 
-      - if: failure() || inputs.debug_artifacts
+      - if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: debug-encrypted
-          path: ${{ runner.temp }}/out/debug.tar.gz.age
-          retention-days: 1
+          name: e2e-report-encrypted
+          path: ${{ runner.temp }}/out/report.tar.gz.age
+          retention-days: 7
           if-no-files-found: error
 
   # A separate job, so the status is still set when the e2e job fails, is cancelled or times out,
@@ -227,11 +242,13 @@ jobs:
           SUITE: ${{ needs.resolve.outputs.suite }}
           PASSED: ${{ needs.e2e.outputs.passed }}
           FAILED: ${{ needs.e2e.outputs.failed }}
+          FLAKY: ${{ needs.e2e.outputs.flaky }}
           EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           counts=""
           if [ -n "$PASSED" ]; then counts="$PASSED passed, $FAILED failed"; fi
+          if [ "${FLAKY:-0}" != 0 ]; then counts="$counts ($FLAKY flaky)"; fi
           case "$E2E_RESULT" in
             success) state=success; text="Passed"; icon="✅" ;;
             cancelled) state=failure; text="Cancelled"; icon="🚫" ;;

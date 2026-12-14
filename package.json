@@ -22,17 +22,22 @@
     "test": "wdio run wdio.conf.ts",
     "lint:imports": "! grep -rnE \"from '\\.{1,2}/\" test scripts wdio.conf.ts",
     "check:suites": "node scripts/check-suites.ts",
-    "check": "npm run typecheck && npm run lint:imports && npm run check:suites"
+    "check": "npm run typecheck && npm run lint:imports && npm run check:suites",
+    "report": "allure generate logs/allure-results && allure open logs/allure-report",
+    "report:open": "node scripts/report-open.ts",
+    "report:summary": "node scripts/report-summary.ts"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.10",
     "@types/node": "^26.6.11",
+    "@wdio/allure-reporter": "^10.2.0",
     "@wdio/appium-service": "^10.1.1",
     "@wdio/cli": "^10.1.0",
     "@wdio/globals": "^10.1.0",
     "@wdio/local-runner": "^10.1.0",
     "@wdio/mocha-framework": "^10.1.0",
     "@wdio/spec-reporter": "^10.1.0",
+    "allure": "^3.34.1",
     "appium": "^4.0.2",
     "appium-uiautomator2-driver": "^10.7.0",
     "dotenv": "^18.0.10",

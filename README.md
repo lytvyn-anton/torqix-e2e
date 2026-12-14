@@ -63,12 +63,20 @@ Secrets live in the `e2e-staging` environment (only `main` can use it): `E2E_USE
 
 This repository is public: do not add `pull_request` triggers, and never upload logs, screenshots or videos unencrypted.
 
-When a run fails (or is started with `debug_artifacts`), it uploads `debug-encrypted`: the `logs/` folder (Appium log, screenshots, screen recordings), encrypted to the public key in the `DEBUG_ARTIFACTS_AGE_RECIPIENT` secret. Only the matching private key can open it:
+## Reports
+
+Every run writes Allure results to `logs/allure-results`, and two reports are built from them:
+
+- **Job summary (public).** `scripts/report-summary.ts` renders the totals, a table per suite, the failed and flaky tests with Qase links, and the slowest tests. Only the first line of each error is shown, cleaned of secret values from the environment, e-mail addresses and quoted values (typed text). The same script feeds the counts in the commit status.
+- **Allure 3 report (encrypted).** A single self-contained `index.html` (config in `allurerc.mjs`) with steps, retries, screenshots and screen recordings of failed attempts. In CI it is packed with the rest of `logs/` (Appium log included) into the artifact `e2e-report-encrypted`, encrypted to the public key in the `DEBUG_ARTIFACTS_AGE_RECIPIENT` secret, and kept for 7 days. The `debug_artifacts` input also keeps media of passing tests.
 
 ```bash
-gh run download <run-id> -n debug-encrypted
-age -d -i ~/.config/age/torqix-e2e.key debug.tar.gz.age | tar xz
+npm run report                     # local run: build and open the Allure report from logs/
+npm run report:open -- <run-id>    # CI run: download, decrypt (age key at ~/.config/age/torqix-e2e.key
+                                   # or AGE_IDENTITY) and open it from a temp folder
 ```
+
+Failed tests are retried once in CI (`E2E_RETRIES` overrides it; 0 locally). A test that passes on a retry counts as passed in the commit status and is listed as flaky in both reports.
 
 ## Qase
 

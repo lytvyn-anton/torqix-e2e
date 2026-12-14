@@ -1,4 +1,5 @@
-import { appendFile, mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { addAttachment, addTestId } from '@wdio/allure-reporter';
 import qaseModule, { afterRunHook, beforeRunHook } from 'wdio-qase-reporter';
 import { env } from '#config/env';
 
@@ -8,10 +9,21 @@ process.env.QASE_TESTOPS_API_TOKEN ??= process.env.QASE_API_TOKEN;
 const QaseReporter = (qaseModule as unknown as { default?: typeof qaseModule }).default ?? qaseModule;
 
 const artifactsDir = './logs/artifacts';
-// One JSON line per finished test ({"passed": boolean}); CI sums them for the commit status and job summary.
-const resultsFile = './logs/results.ndjson';
+// Raw Allure results: the source of both the visual report (allurerc.mjs) and the public CI summary
+// (scripts/report-summary.ts).
+const allureResultsDir = './logs/allure-results';
 // Keep screenshots and screen recordings for passing tests too (CI input `debug_artifacts`).
 const keepAll = process.env.DEBUG_ARTIFACTS === 'true';
+// A failed test runs again up to this many times (beforeEach hooks included); one that passes on a
+// retry is reported as flaky. Default: 1 in CI, 0 locally.
+const retries = Number(process.env.E2E_RETRIES ?? (env.ci ? 1 : 0));
+// `qase(12, 'Title')` turns a title into `Title (Qase ID: 12)`.
+const qaseIdsPattern = /\(Qase ID: ([\d,]+)\)$/;
+
+function fileName(passed: boolean, test: { parent: string; title: string }, attempt: number): string {
+  const prefix = `${passed ? 'passed' : 'failed'}${attempt > 0 ? `_retry${attempt}` : ''}`;
+  return `${prefix}_${test.parent} ${test.title}`.replace(/[^\w-]+/g, '_').slice(0, 120);
+}
 
 export const config: WebdriverIO.Config = {
   runner: 'local',
@@ -48,16 +60,28 @@ export const config: WebdriverIO.Config = {
     ui: 'bdd',
     timeout: 120_000,
     forbidOnly: env.ci,
+    retries,
   },
 
   reporters: [
     'spec',
     [QaseReporter, { disableWebdriverStepsReporting: true, disableWebdriverScreenshotsReporting: false }],
+    [
+      'allure',
+      {
+        outputDir: allureResultsDir,
+        // WebDriver steps would carry typed text (passwords) as step parameters.
+        disableWebdriverStepsReporting: true,
+        // Screenshots are attached once, by afterTest, next to the screen recording.
+        disableWebdriverScreenshotsReporting: true,
+        tmsLinkTemplate: 'https://app.qase.io/case/TQX-{}',
+      },
+    ],
   ],
 
   onPrepare: async () => {
     await mkdir('./logs', { recursive: true });
-    await rm(resultsFile, { force: true });
+    await rm(allureResultsDir, { recursive: true, force: true });
     return beforeRunHook();
   },
   onComplete: () => afterRunHook(),
@@ -69,18 +93,22 @@ export const config: WebdriverIO.Config = {
     if (driver.isAndroid) await driver.updateSettings({ waitForIdleTimeout: 0 });
   },
 
-  beforeTest: async () => {
+  beforeTest: async (test) => {
+    // Links the test to its Qase case(s) in the Allure report.
+    for (const id of test.title.match(qaseIdsPattern)?.[1]?.split(',') ?? []) addTestId(id);
     await browser.startRecordingScreen();
   },
 
-  afterTest: async (test, _context, { passed }) => {
-    await appendFile(resultsFile, `${JSON.stringify({ passed })}\n`);
+  afterTest: async (test, _context, { passed, retries: attempt }) => {
     const video = await browser.stopRecordingScreen();
     if (passed && !keepAll) return;
     await mkdir(artifactsDir, { recursive: true });
-    const name = `${passed ? 'passed' : 'failed'}_${test.parent} ${test.title}`.replace(/[^\w-]+/g, '_').slice(0, 120);
-    await browser.saveScreenshot(`${artifactsDir}/${name}.png`);
-    await writeFile(`${artifactsDir}/${name}.mp4`, video, 'base64');
+    const name = fileName(passed, test, attempt.attempts);
+    const screenshot = await browser.saveScreenshot(`${artifactsDir}/${name}.png`);
+    const recording = Buffer.from(video, 'base64');
+    await writeFile(`${artifactsDir}/${name}.mp4`, recording);
+    addAttachment('Screenshot', screenshot, 'image/png');
+    addAttachment('Screen recording', recording, 'video/mp4');
   },
 
   // Quieter in CI: the run's console log is public, and info level echoes every command's arguments.
