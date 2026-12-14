@@ -100,15 +100,21 @@ const secretValues = Object.entries(process.env)
 
 // Locators may stay readable: they come from the test code, never from typed input.
 const locatorPattern = /^(~|#|\/\/|id=|android=|-android|-ios|xpath)/;
+// UiSelector locators nest quotes (`android=new UiSelector().resourceId("x")`): kept whole.
+const uiSelectorPattern = /android=new UiSelector\(\)(\.\w+\((["'])[^"']*\2\))*/g;
+// A quote opens a value only at a word boundary, so apostrophes in "can't" are left alone.
+const quotedPattern = /(?<!\w)(["'`])([^"'`]*)\1(?!\w)/g;
 
 function cleanText(text: string): string {
   let clean = text;
   for (const secret of secretValues) clean = clean.split(secret).join('[secret]');
-  return clean
-    .replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]')
-    .replace(/(["'`])([^"'`]*)\1/g, (match, quote: string, value: string) =>
-      locatorPattern.test(value) ? match : `${quote}…${quote}`,
-    );
+  clean = clean.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]');
+  const kept: string[] = [];
+  clean = clean.replace(uiSelectorPattern, (locator) => `\u0000${kept.push(locator) - 1}\u0000`);
+  clean = clean.replace(quotedPattern, (match, quote: string, value: string) =>
+    locatorPattern.test(value) || /^\u0000\d+\u0000$/.test(value) ? match : `${quote}…${quote}`,
+  );
+  return clean.replace(/\u0000(\d+)\u0000/g, (_, index: string) => kept[Number(index)]!);
 }
 
 function publicMessage(message: string | undefined): string {
