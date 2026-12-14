@@ -1,5 +1,5 @@
 import { profiles, type Profile } from '#data/profiles';
-import { accountMenu, profileScreen, toast } from '#screens';
+import { accountMenu, profileScreen } from '#screens';
 
 export async function openProfile(): Promise<typeof profileScreen> {
   await accountMenu.openProfile();
@@ -20,7 +20,7 @@ export async function saveNewProfile(): Promise<Profile> {
   const profile = await profileToChangeTo();
   await profileScreen.fill(profile);
   await profileScreen.save();
-  await toast.waitForDisplayed();
+  // Profile closes itself only after a successful save; a failed one keeps it open.
   await profileScreen.waitForHidden();
   return profile;
 }

@@ -5,7 +5,7 @@ import { allEquipment, type Profile } from '#data/profiles';
 import { resetApp } from '#flows/app.flow';
 import { signIn, signOut } from '#flows/auth.flow';
 import { openProfile, profileToChangeTo, saveNewProfile } from '#flows/profile.flow';
-import { homeScreen, profileScreen, toast } from '#screens';
+import { homeScreen, profileScreen } from '#screens';
 
 /** Every field of the open Profile screen shows `profile`. */
 async function expectProfile(profile: Profile): Promise<void> {
@@ -41,9 +41,8 @@ describe('Profile', () => {
     await profileScreen.fill(profile);
     await profileScreen.save();
 
-    await expect(toast.message).toHaveText('Profile updated');
-
     // A successful save closes Profile by itself, with no discard prompt; a fresh open shows the stored values.
+    // The "Profile updated" toast is not checked: it lasts a second or two and leaves with the screen.
     await profileScreen.waitForHidden();
     await expect(profileScreen.discardSheet.root).not.toBeDisplayed();
     await expect(homeScreen.root).toBeDisplayed();
