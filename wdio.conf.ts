@@ -2,6 +2,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { addAttachment, addTestId } from '@wdio/allure-reporter';
 import qaseModule, { afterRunHook, beforeRunHook } from 'wdio-qase-reporter';
 import { env } from '#config/env';
+import { appId } from '#flows/app.flow';
 
 process.env.QASE_TESTOPS_API_TOKEN ??= process.env.QASE_API_TOKEN;
 
@@ -19,6 +20,37 @@ const keepAll = process.env.DEBUG_ARTIFACTS === 'true';
 const retries = Number(process.env.E2E_RETRIES ?? (env.ci ? 1 : 0));
 // `qase(12, 'Title')` turns a title into `Title (Qase ID: 12)`.
 const qaseIdsPattern = /\(Qase ID: ([\d,]+)\)$/;
+
+// Values of `queryAppState`: anything below 4 means the app was not on screen when the test failed.
+const appStates = ['not installed', 'not running', 'running in background (suspended)', 'running in background', 'running in foreground'];
+
+/**
+ * Device logs read on a failure. Android: logcat (a crash leaves its stack trace there). iOS: the
+ * device's system log plus crash reports, which iOS keeps apart from it.
+ */
+function deviceLogTypes(): string[] {
+  return driver.isIOS ? ['syslog', 'crashlog'] : ['logcat'];
+}
+
+type LogEntry = { timestamp: number; level: string; message: string };
+
+/**
+ * What the device itself says about a failed test: whether the app was still on screen, and the
+ * device logs since the test started. A test that waits for something the app never shows can't
+ * tell a slow backend from a crashed app without this.
+ */
+async function deviceDiagnostics(): Promise<string> {
+  const state = await driver.queryAppState(appId()).catch((error: Error) => `unknown (${error.message})`);
+  const report = [`App state: ${typeof state === 'number' ? (appStates[state] ?? String(state)) : state}`];
+  for (const type of deviceLogTypes()) {
+    const entries = (await driver.getLogs(type).catch(() => [])) as LogEntry[];
+    report.push('', `${type} since the test started (${entries.length} lines):`);
+    for (const { timestamp, level, message } of entries) {
+      report.push(`${new Date(timestamp).toISOString()} ${level} ${message}`);
+    }
+  }
+  return report.join('\n');
+}
 
 function fileName(passed: boolean, test: { parent: string; title: string }, attempt: number): string {
   const prefix = `${passed ? 'passed' : 'failed'}${attempt > 0 ? `_retry${attempt}` : ''}`;
@@ -97,6 +129,8 @@ export const config: WebdriverIO.Config = {
     // Links the test to its Qase case(s) in the Allure report.
     for (const id of test.title.match(qaseIdsPattern)?.[1]?.split(',') ?? []) addTestId(id);
     await browser.startRecordingScreen();
+    // `getLogs` returns only what came since its last call: drain it so a failure shows this test's lines.
+    for (const type of deviceLogTypes()) await driver.getLogs(type).catch(() => []);
   },
 
   afterTest: async (test, _context, { passed, retries: attempt }) => {
@@ -109,6 +143,9 @@ export const config: WebdriverIO.Config = {
     await writeFile(`${artifactsDir}/${name}.mp4`, recording);
     addAttachment('Screenshot', screenshot, 'image/png');
     addAttachment('Screen recording', recording, 'video/mp4');
+    const diagnostics = await deviceDiagnostics();
+    await writeFile(`${artifactsDir}/${name}.device.txt`, diagnostics);
+    addAttachment('App state and device logs', diagnostics, 'text/plain');
   },
 
   // Quieter in CI: the run's console log is public, and info level echoes every command's arguments.
