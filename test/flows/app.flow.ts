@@ -10,10 +10,15 @@ export function appId(): string {
   return id;
 }
 
-/** Wipes the app's data (session, storage) and launches it, so a test starts from a first-run state. Android only. */
+/**
+ * Wipes the app's data (session, storage) and launches it, so a test starts from a first-run state.
+ * On iOS (simulator only) this empties the app's data container. The Keychain lives outside it and
+ * keeps the session's encryption key, but the encrypted session itself is in the container, so the
+ * app starts signed out.
+ */
 export async function resetApp(): Promise<void> {
   const id = appId();
-  await driver.execute('mobile: clearApp', { appId: id });
+  await driver.execute('mobile: clearApp', driver.isIOS ? { bundleId: id } : { appId: id });
   await driver.activateApp(id);
 }
 

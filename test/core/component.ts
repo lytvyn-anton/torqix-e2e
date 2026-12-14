@@ -26,6 +26,24 @@ async function windowSize(): Promise<Size> {
   return knownWindow.size;
 }
 
+/**
+ * Scrolls the container by about half its height towards `direction` (`down` brings lower content
+ * into view) and tells whether it moved. UiAutomator2 reports that itself. XCUITest does not, so
+ * on iOS the page source before and after the gesture is compared: unchanged means the end.
+ */
+async function scroll(container: WebdriverIO.Element, direction: 'down' | 'up'): Promise<boolean> {
+  if (!driver.isIOS) {
+    return (await driver.execute('mobile: scrollGesture', {
+      elementId: container.elementId,
+      direction,
+      percent: 0.6,
+    })) as boolean;
+  }
+  const before = await driver.getPageSource();
+  await driver.execute('mobile: scroll', { elementId: container.elementId, direction, distance: 0.6 });
+  return (await driver.getPageSource()) !== before;
+}
+
 function overlapsWindow({ x, y, width, height }: Size & { x: number; y: number }, window: Size): boolean {
   return width > 0 && height > 0 && x < window.width && y < window.height && x + width > 0 && y + height > 0;
 }
@@ -50,7 +68,7 @@ export abstract class Fragment {
 
   protected async reveal(id: string): Promise<WebdriverIO.Element> {
     const { scrollable } = this.options;
-    if (scrollable && driver.isAndroid && !(await this.element(id).isDisplayed())) {
+    if (scrollable && !(await this.element(id).isDisplayed())) {
       await this.scrollTo(id, scrollable);
     }
     const target = await this.element(id);
@@ -65,16 +83,13 @@ export abstract class Fragment {
    */
   private async scrollTo(id: string, scrollable: Scrollable): Promise<void> {
     const container = await $(byScrollable(scrollable));
-    await container.waitForDisplayed({ timeoutMsg: `${this} has no scroll container to find ${id} in` });
+    // Existence, not display: XCUITest can report a React Native container as not visible.
+    await container.waitForExist({ timeoutMsg: `${this} has no scroll container to find ${id} in` });
     for (const direction of ['down', 'up'] as const) {
       for (let swipe = 0; swipe < MAX_SWIPES; swipe++) {
-        const canScrollMore = await driver.execute('mobile: scrollGesture', {
-          elementId: container.elementId,
-          direction,
-          percent: 0.6,
-        });
+        const moved = await scroll(container, direction);
         if (await this.element(id).isDisplayed()) return;
-        if (!canScrollMore) break;
+        if (!moved) break;
       }
     }
   }
@@ -101,7 +116,14 @@ export abstract class Fragment {
   }
 
   protected async type(id: string, value: string): Promise<void> {
-    await (await this.reveal(id)).setValue(value);
+    const field = await this.reveal(id);
+    if (driver.isIOS) {
+      // Focus first and wait for the keyboard: typed straight into an unfocused field, the
+      // second character was lost while the keyboard came up ("anton" arrived as "aton").
+      await field.click();
+      await driver.waitUntil(() => driver.isKeyboardShown(), { timeoutMsg: `No keyboard for ${id} in ${this}` });
+    }
+    await field.setValue(value);
   }
 
   protected async textOf(id: string): Promise<string> {

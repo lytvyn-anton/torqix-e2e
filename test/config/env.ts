@@ -43,11 +43,10 @@ function newestIosRuntime(): string {
 }
 
 /**
- * The bundle id of the iOS build at APP_PATH, from its Info.plist: a `.app` folder, or a `.zip` with
- * the `.app` at its top level. XCUITest reports `bundleId` in the session capabilities only when it
- * was requested, and the suite needs it to reset the app and query its state.
+ * A key of the iOS build's Info.plist at APP_PATH: a `.app` folder, or a `.zip` with the `.app` at
+ * its top level.
  */
-function iosBundleId(appPath: string): string {
+function iosInfo(appPath: string, key: string): string {
   // Bytes, not text: a built app's Info.plist is usually in the binary format.
   let plist: Buffer;
   if (appPath.endsWith('.zip')) {
@@ -58,7 +57,7 @@ function iosBundleId(appPath: string): string {
   } else {
     plist = readFileSync(`${appPath}/Info.plist`);
   }
-  return execFileSync('plutil', ['-extract', 'CFBundleIdentifier', 'raw', '-o', '-', '-'], {
+  return execFileSync('plutil', ['-extract', key, 'raw', '-o', '-', '-'], {
     input: plist,
     encoding: 'utf8',
   }).trim();
@@ -77,9 +76,16 @@ export const env = {
   },
   deviceName: optional('ANDROID_DEVICE_NAME') ?? 'Android Emulator',
   ios: {
-    /** The build's bundle id, read from its Info.plist. */
+    /**
+     * The build's bundle id, read from its Info.plist. XCUITest reports `bundleId` in the session
+     * capabilities only when it was requested, and the suite needs it to reset the app and query its state.
+     */
     get bundleId(): string {
-      return iosBundleId(env.appPath);
+      return iosInfo(env.appPath, 'CFBundleIdentifier');
+    },
+    /** The build's executable: the process name its lines carry in the simulator log. */
+    get executable(): string {
+      return iosInfo(env.appPath, 'CFBundleExecutable');
     },
     /** Simulator to run on, as `xcrun simctl list devices` names it. */
     deviceName: optional('IOS_DEVICE_NAME') ?? 'iPhone 17',

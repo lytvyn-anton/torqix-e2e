@@ -101,9 +101,13 @@ function iosCapabilities(): WebdriverIO.Capabilities {
     'appium:newCommandTimeout': 240,
     // The first session builds WebDriverAgent with xcodebuild, which takes minutes on a cold cache.
     'appium:wdaLaunchTimeout': 240_000,
-    // Keystrokes per minute for setValue (driver default 60). At full speed a controlled React
-    // Native TextInput re-renders between keys and drops characters ("anton" typed as "aton").
-    'appium:maxTypingFrequency': 30,
+    // The iOS counterpart of logcatFilterSpecs above: unfiltered, XCTest's testmanagerd filled
+    // Appium's 10,000-line buffer within one test, and even the app's own process logs ~4,000
+    // system lines (RunningBoard, XCTest) per test. Keep React Native's log (JS errors, console)
+    // and the app's errors and faults. Crash reports come separately (`crashlog`).
+    'appium:iosSimulatorLogsPredicate':
+      `process == ${JSON.stringify(env.ios.executable)} AND ` +
+      `(subsystem == "com.facebook.react.log" OR messageType == error OR messageType == fault)`,
   };
 }
 
