@@ -11,6 +11,25 @@ import {
 
 export type RootId = string | readonly string[];
 
+interface Size {
+  width: number;
+  height: number;
+}
+
+let knownWindow: { sessionId: string; size: Size } | undefined;
+
+/** The device window, read once per session. */
+async function windowSize(): Promise<Size> {
+  if (knownWindow?.sessionId !== driver.sessionId) {
+    knownWindow = { sessionId: driver.sessionId, size: await driver.getWindowSize() };
+  }
+  return knownWindow.size;
+}
+
+function overlapsWindow({ x, y, width, height }: Size & { x: number; y: number }, window: Size): boolean {
+  return width > 0 && height > 0 && x < window.width && y < window.height && x + width > 0 && y + height > 0;
+}
+
 /** Swipes per direction before giving up on finding an element in a scroll container. */
 const MAX_SWIPES = 10;
 
@@ -128,16 +147,26 @@ export abstract class Component extends Fragment {
   }
 
   async waitForDisplayed(): Promise<this> {
-    await this.root.waitForDisplayed({ timeoutMsg: `${this} is not displayed` });
+    await driver.waitUntil(() => this.isDisplayed(), { timeoutMsg: `${this} is not displayed` });
     return this;
   }
 
   async waitForHidden(): Promise<void> {
-    await this.root.waitForDisplayed({ reverse: true, timeoutMsg: `${this} is still displayed` });
+    await driver.waitUntil(async () => !(await this.isDisplayed()), { timeoutMsg: `${this} is still displayed` });
   }
 
-  isDisplayed(): Promise<boolean> {
-    return this.root.isDisplayed();
+  /**
+   * Whether the root is on screen. Android: the driver's own `displayed`. iOS: XCUITest reports a
+   * non-accessible container (a screen root, a card, a sheet) as not visible even when it fills the
+   * screen, so there the root counts as displayed when it exists and its frame overlaps the window.
+   */
+  async isDisplayed(): Promise<boolean> {
+    const root = await this.root;
+    if (!driver.isIOS) return root.isDisplayed();
+    if (!(await root.isExisting())) return false;
+    // The element can go between the two calls (a screen being replaced).
+    const rect = await driver.getElementRect(root.elementId).catch(() => undefined);
+    return rect !== undefined && overlapsWindow(rect, await windowSize());
   }
 
   override toString(): string {

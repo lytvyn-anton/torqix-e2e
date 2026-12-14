@@ -101,6 +101,9 @@ function iosCapabilities(): WebdriverIO.Capabilities {
     'appium:newCommandTimeout': 240,
     // The first session builds WebDriverAgent with xcodebuild, which takes minutes on a cold cache.
     'appium:wdaLaunchTimeout': 240_000,
+    // Keystrokes per minute for setValue (driver default 60). At full speed a controlled React
+    // Native TextInput re-renders between keys and drops characters ("anton" typed as "aton").
+    'appium:maxTypingFrequency': 30,
   };
 }
 

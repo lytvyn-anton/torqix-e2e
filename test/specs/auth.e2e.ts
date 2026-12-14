@@ -1,4 +1,5 @@
 import { expect } from '@wdio/globals';
+import { expectDisplayed } from '#core/matchers';
 import { qase } from 'wdio-qase-reporter';
 import { passwordOfLength, passwordRules } from '#data/passwords';
 import { signUpPassword, users } from '#data/users';
@@ -77,8 +78,8 @@ describe('Auth', () => {
     it(qase(4, 'Sign in with valid credentials'), async () => {
       await signIn();
 
-      await expect(homeScreen.today.root).toBeDisplayed();
-      await expect(signInScreen.root).not.toBeDisplayed();
+      await expectDisplayed(homeScreen.today);
+      await expectDisplayed(signInScreen, false);
 
       await accountMenu.openSettings();
       await settingsScreen.waitForLoaded();
@@ -92,8 +93,8 @@ describe('Auth', () => {
       await signInScreen.signIn(email, `${password}-wrong`);
 
       await expect(signInScreen.error).toBeDisplayed();
-      await expect(signInScreen.root).toBeDisplayed();
-      await expect(homeScreen.today.root).not.toBeDisplayed();
+      await expectDisplayed(signInScreen);
+      await expectDisplayed(homeScreen.today, false);
     });
 
     it(qase(6, 'Sign in validation for empty fields'), async () => {
@@ -115,7 +116,7 @@ describe('Auth', () => {
             [signInScreen.password.error, scenario.passwordError],
           ]);
           await expect(signInScreen.error).not.toBeDisplayed();
-          await expect(homeScreen.today.root).not.toBeDisplayed();
+          await expectDisplayed(homeScreen.today, false);
         });
       }
     });
@@ -128,12 +129,12 @@ describe('Auth', () => {
 
     it(qase(10, 'Sign out'), async () => {
       await signOut();
-      await expect(signInScreen.root).toBeDisplayed();
+      await expectDisplayed(signInScreen);
 
       // The session is gone for good, not just hidden: a cold start must not restore it.
       await restartApp();
       await signInScreen.waitForDisplayed();
-      await expect(homeScreen.today.root).not.toBeDisplayed();
+      await expectDisplayed(homeScreen.today, false);
     });
 
     it(qase(11, 'Sign out can be cancelled'), async () => {
@@ -143,9 +144,9 @@ describe('Auth', () => {
 
       await settingsScreen.signOutSheet.keepGoing();
 
-      await expect(settingsScreen.signOutSheet.root).not.toBeDisplayed();
-      await expect(settingsScreen.root).toBeDisplayed();
-      await expect(signInScreen.root).not.toBeDisplayed();
+      await expectDisplayed(settingsScreen.signOutSheet, false);
+      await expectDisplayed(settingsScreen);
+      await expectDisplayed(signInScreen, false);
     });
   });
 });

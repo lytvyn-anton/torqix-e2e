@@ -1,6 +1,6 @@
 import { expect } from '@wdio/globals';
 import { qase } from 'wdio-qase-reporter';
-import { expectChecked } from '#core/matchers';
+import { expectChecked, expectDisplayed } from '#core/matchers';
 import { allEquipment, type Profile } from '#data/profiles';
 import { resetApp } from '#flows/app.flow';
 import { signIn, signOut } from '#flows/auth.flow';
@@ -44,8 +44,8 @@ describe('Profile', () => {
     // A successful save closes Profile by itself, with no discard prompt; a fresh open shows the stored values.
     // The "Profile updated" toast is not checked: it lasts a second or two and leaves with the screen.
     await profileScreen.waitForHidden();
-    await expect(profileScreen.discardSheet.root).not.toBeDisplayed();
-    await expect(homeScreen.root).toBeDisplayed();
+    await expectDisplayed(profileScreen.discardSheet, false);
+    await expectDisplayed(homeScreen);
     await openProfile();
     await expectProfile(profile);
   });
