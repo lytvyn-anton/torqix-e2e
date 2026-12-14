@@ -6,7 +6,7 @@ Black-box end-to-end tests for the Torqix mobile app, built with Appium, Webdriv
 
 ## Status
 
-The full testID registry and a screen-object layer for every feature are in place. The smoke spec, the Auth suite (Qase cases 2-6, 10, 11) and the Profile suite (Qase 12, 13) exist; further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver; locators already resolve on iOS, but iOS is not covered yet.
+The full testID registry and a screen-object layer for every feature are in place. The smoke spec, the Auth suite (Qase cases 2-6, 10, 11) and the Profile suite (Qase 12, 13) exist; further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver, locally and in CI. iOS runs locally on a simulator through the XCUITest driver (`PLATFORM=ios`); the suite is not stable there yet, and CI runs Android only (see Known gaps).
 
 ## Prerequisites
 
@@ -15,6 +15,7 @@ The full testID registry and a screen-object layer for every feature are in plac
 - Android SDK with `ANDROID_HOME` set, and `adb` on your `PATH`.
 - A running Android emulator or a connected device (`adb devices` must list it as `device`).
 - A built `.apk` of the app (see below).
+- For iOS only: macOS with Xcode and at least one iOS simulator runtime (`xcrun simctl list runtimes`), and a simulator build of the app (`.app`).
 
 ## Setup
 
@@ -25,6 +26,8 @@ cp .env.example .env   # then set APP_PATH and the test account
 ```
 
 `APP_PATH` points at the `.apk`, as an absolute path or relative to the repository root. Keep the file outside the repository; `*.apk` is git-ignored. `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` are a dedicated test account; they are read only when a test signs in.
+
+The XCUITest driver comes with `npm install`.
 
 ## Getting the .apk
 
@@ -43,6 +46,14 @@ npm run check                  # type check, import rules, suite names vs the CI
 npm test                       # all specs
 npm test -- --suite smoke      # one suite (smoke, auth, profile)
 ```
+
+To run on iOS, point `APP_PATH` at a simulator `.app` (the folder, or a `.zip` of it) and set `PLATFORM`:
+
+```bash
+PLATFORM=ios npm test -- --suite smoke
+```
+
+`IOS_DEVICE_NAME` picks the simulator (default `iPhone 17`) and `IOS_PLATFORM_VERSION` its iOS version (default: the newest installed runtime). Appium boots the simulator itself. The first session builds WebDriverAgent, which takes a few minutes. As with Android, a debug build that loads its JavaScript from Metro shows a red error screen instead of the app.
 
 Suites are defined once, in `suites` of `wdio.conf.ts`. Adding one means adding its name to the `suite` choice in `.github/workflows/e2e.yml` too; `npm run check` fails when the two lists differ.
 
@@ -145,6 +156,7 @@ On failure a screenshot and a screen recording are saved to `logs/artifacts/` (f
 - **Profile save failure (Qase 14) and the empty states (Qase 15, 32, 42, 47, 51) are not automated.** The test account keeps its programs, journals and profile; empty states need a second, empty account, and the save failure needs the network cut mid-test.
 - **The shared account's profile alternates between two fixtures.** Profile tests save whichever of the two in `#data/profiles` is not stored, so every save is a real change.
 - **State is reset with `pm clear`**, so `resetApp` is Android only.
+- **iOS is not stable yet.** Not ported yet: resetting the app between tests and scrolling to off-screen elements. Platform-specific reads are unverified, and CI has no iOS job.
 
 ## Finding locators
 

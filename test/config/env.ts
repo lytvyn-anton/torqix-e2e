@@ -1,6 +1,9 @@
 import 'dotenv/config';
-import { existsSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+
+export type Platform = 'android' | 'ios';
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -10,7 +13,61 @@ function required(name: string): string {
   return value;
 }
 
+function optional(name: string): string | undefined {
+  return process.env[name]?.trim() || undefined;
+}
+
+function platform(): Platform {
+  const value = (optional('PLATFORM') ?? 'android').toLowerCase();
+  if (value !== 'android' && value !== 'ios') {
+    throw new Error(`PLATFORM must be "android" or "ios", got "${value}".`);
+  }
+  return value;
+}
+
+/**
+ * The newest iOS simulator runtime installed on this Mac. Without a version the driver assumes the
+ * Xcode SDK's own (e.g. 27.2), which fails when only an older runtime (27.0) is installed.
+ */
+function newestIosRuntime(): string {
+  const { runtimes } = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'runtimes', '--json'], { encoding: 'utf8' })) as {
+    runtimes: { platform: string; version: string; isAvailable: boolean }[];
+  };
+  const versions = runtimes
+    .filter((runtime) => runtime.platform === 'iOS' && runtime.isAvailable)
+    .map((runtime) => runtime.version)
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+  const newest = versions.at(-1);
+  if (!newest) throw new Error('No iOS simulator runtime is installed (xcrun simctl list runtimes).');
+  return newest;
+}
+
+/**
+ * The bundle id of the iOS build at APP_PATH, from its Info.plist: a `.app` folder, or a `.zip` with
+ * the `.app` at its top level. XCUITest reports `bundleId` in the session capabilities only when it
+ * was requested, and the suite needs it to reset the app and query its state.
+ */
+function iosBundleId(appPath: string): string {
+  // Bytes, not text: a built app's Info.plist is usually in the binary format.
+  let plist: Buffer;
+  if (appPath.endsWith('.zip')) {
+    const entries = execFileSync('unzip', ['-Z1', appPath], { encoding: 'utf8' }).split('\n');
+    const entry = entries.find((name) => /^[^/]+\.app\/Info\.plist$/.test(name));
+    if (!entry) throw new Error(`No <name>.app/Info.plist at the top level of ${appPath}.`);
+    plist = execFileSync('unzip', ['-p', appPath, entry]);
+  } else {
+    plist = readFileSync(`${appPath}/Info.plist`);
+  }
+  return execFileSync('plutil', ['-extract', 'CFBundleIdentifier', 'raw', '-o', '-', '-'], {
+    input: plist,
+    encoding: 'utf8',
+  }).trim();
+}
+
 export const env = {
+  /** The platform the run targets: picks the Appium capabilities. `android` unless PLATFORM says otherwise. */
+  platform: platform(),
+  /** The app build under test: an Android `.apk`, or an iOS simulator `.app` (a folder) or its `.zip`. */
   get appPath(): string {
     const path = resolve(required('APP_PATH'));
     if (!existsSync(path)) {
@@ -18,7 +75,19 @@ export const env = {
     }
     return path;
   },
-  deviceName: process.env.ANDROID_DEVICE_NAME ?? 'Android Emulator',
+  deviceName: optional('ANDROID_DEVICE_NAME') ?? 'Android Emulator',
+  ios: {
+    /** The build's bundle id, read from its Info.plist. */
+    get bundleId(): string {
+      return iosBundleId(env.appPath);
+    },
+    /** Simulator to run on, as `xcrun simctl list devices` names it. */
+    deviceName: optional('IOS_DEVICE_NAME') ?? 'iPhone 17',
+    /** Simulator iOS version, e.g. 27.0. Unset: the newest installed simulator runtime. */
+    get platformVersion(): string {
+      return optional('IOS_PLATFORM_VERSION') ?? newestIosRuntime();
+    },
+  },
   ci: Boolean(process.env.CI),
   required,
 };
