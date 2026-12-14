@@ -130,7 +130,9 @@ export const config: WebdriverIO.Config = {
   framework: 'mocha',
   mochaOpts: {
     ui: 'bdd',
-    timeout: 120_000,
+    // Per test, hooks apart. Profile 13 (save, sign out, sign in, check every field) takes 60-105 s on
+    // the emulator, so 120 s left no headroom.
+    timeout: 180_000,
     forbidOnly: env.ci,
     retries,
   },
