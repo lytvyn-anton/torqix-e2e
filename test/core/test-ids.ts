@@ -306,7 +306,8 @@ export const testIds = {
         addSet: `journal-day-exercise-${exerciseIndex}-add-set`,
         addWarmup: `journal-day-exercise-${exerciseIndex}-add-warmup`,
         deleteSet: (setIndex: number) => `journal-day-exercise-${exerciseIndex}-delete-${setIndex}`,
-        setNumber: (setIndex: number) => `journal-day-exercise-${exerciseIndex}-set-number-${setIndex}`,
+        setNumber: (setIndex: number) =>
+          `journal-day-exercise-${exerciseIndex}-set-number-${setIndex}`,
         reps: (setIndex: number) => ({
           root: `journal-day-exercise-${exerciseIndex}-reps-${setIndex}`,
           error: `journal-day-exercise-${exerciseIndex}-reps-${setIndex}-error`,
@@ -338,8 +339,10 @@ export const testIds = {
           remove: `journal-form-day-${dayIndex}-exercise-${exerciseIndex}-remove`,
           addSet: `journal-form-day-${dayIndex}-exercise-${exerciseIndex}-add-set`,
           addWarmup: `journal-form-day-${dayIndex}-exercise-${exerciseIndex}-add-warmup`,
-          deleteSet: (setIndex: number) => `journal-form-day-${dayIndex}-exercise-${exerciseIndex}-delete-${setIndex}`,
-          setNumber: (setIndex: number) => `journal-form-day-${dayIndex}-exercise-${exerciseIndex}-set-number-${setIndex}`,
+          deleteSet: (setIndex: number) =>
+            `journal-form-day-${dayIndex}-exercise-${exerciseIndex}-delete-${setIndex}`,
+          setNumber: (setIndex: number) =>
+            `journal-form-day-${dayIndex}-exercise-${exerciseIndex}-set-number-${setIndex}`,
           reps: (setIndex: number) => ({
             root: `journal-form-day-${dayIndex}-exercise-${exerciseIndex}-reps-${setIndex}`,
             error: `journal-form-day-${dayIndex}-exercise-${exerciseIndex}-reps-${setIndex}-error`,
@@ -593,8 +596,10 @@ export const testIds = {
           remove: `program-form-day-${dayIndex}-exercise-${exerciseIndex}-remove`,
           addSet: `program-form-day-${dayIndex}-exercise-${exerciseIndex}-add-set`,
           addWarmup: `program-form-day-${dayIndex}-exercise-${exerciseIndex}-add-warmup`,
-          deleteSet: (setIndex: number) => `program-form-day-${dayIndex}-exercise-${exerciseIndex}-delete-${setIndex}`,
-          setNumber: (setIndex: number) => `program-form-day-${dayIndex}-exercise-${exerciseIndex}-set-number-${setIndex}`,
+          deleteSet: (setIndex: number) =>
+            `program-form-day-${dayIndex}-exercise-${exerciseIndex}-delete-${setIndex}`,
+          setNumber: (setIndex: number) =>
+            `program-form-day-${dayIndex}-exercise-${exerciseIndex}-set-number-${setIndex}`,
           reps: (setIndex: number) => ({
             root: `program-form-day-${dayIndex}-exercise-${exerciseIndex}-reps-${setIndex}`,
             error: `program-form-day-${dayIndex}-exercise-${exerciseIndex}-reps-${setIndex}-error`,

@@ -11,7 +11,9 @@ export async function openProfile(): Promise<typeof profileScreen> {
  * so saving it is always a real change on the shared test account. Expects Profile to be open.
  */
 export async function profileToChangeTo(): Promise<Profile> {
-  return (await profileScreen.age.value()) === String(profiles.gym.age) ? profiles.home : profiles.gym;
+  return (await profileScreen.age.value()) === String(profiles.gym.age)
+    ? profiles.home
+    : profiles.gym;
 }
 
 /** Opens Profile, saves a profile that differs from the stored one, and returns what was saved. */

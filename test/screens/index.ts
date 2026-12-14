@@ -7,7 +7,10 @@ export { homeScreen } from '#screens/home/home.screen';
 export { programCalendarScreen } from '#screens/home/program-calendar.screen';
 export { journalDayScreen } from '#screens/journal/journal-day.screen';
 export { journalFormScreen } from '#screens/journal/journal-form.screen';
-export { journalPickProgramScreen, pickProgramOrBlankSheet } from '#screens/journal/journal-pick-program.screen';
+export {
+  journalPickProgramScreen,
+  pickProgramOrBlankSheet,
+} from '#screens/journal/journal-pick-program.screen';
 export { journalScreen } from '#screens/journal/journal.screen';
 export { journalsTab } from '#screens/journal/journals-tab';
 export { profileScreen } from '#screens/profile/profile.screen';

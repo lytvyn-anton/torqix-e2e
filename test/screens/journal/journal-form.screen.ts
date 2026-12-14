@@ -41,7 +41,10 @@ class JournalFormScreen extends Screen {
   readonly discardSheet = new ConfirmSheet(ids.discard);
 
   constructor() {
-    super(ids.name.root, { loading: [testIds.journal.create.loading, testIds.journal.edit.loading], ...inForm });
+    super(ids.name.root, {
+      loading: [testIds.journal.create.loading, testIds.journal.edit.loading],
+      ...inForm,
+    });
   }
 
   get error(): ChainablePromiseElement {

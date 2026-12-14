@@ -44,7 +44,10 @@ class ProgressScreen extends Screen {
   readonly muscles = new MusclesCard();
 
   constructor() {
-    super([screen.list, screen.empty, screen.loadError], { loading: screen.loading, ...scrollable });
+    super([screen.list, screen.empty, screen.loadError], {
+      loading: screen.loading,
+      ...scrollable,
+    });
   }
 
   get empty(): ChainablePromiseElement {

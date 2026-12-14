@@ -10,7 +10,10 @@ export abstract class Screen extends Component {
   private readonly loadingIds: readonly string[];
   private readonly loadingTimeout: number | undefined;
 
-  protected constructor(rootId: RootId, { loading = [], loadingTimeout, ...options }: ScreenOptions = {}) {
+  protected constructor(
+    rootId: RootId,
+    { loading = [], loadingTimeout, ...options }: ScreenOptions = {},
+  ) {
     super(rootId, options);
     this.loadingIds = [loading].flat();
     this.loadingTimeout = loadingTimeout;
@@ -21,7 +24,7 @@ export abstract class Screen extends Component {
       await this.element(id).waitForDisplayed({
         reverse: true,
         timeout: this.loadingTimeout,
-        timeoutMsg: `${this} is still loading`,
+        timeoutMsg: `${this.toString()} is still loading`,
       });
     }
     return this.waitForDisplayed();
