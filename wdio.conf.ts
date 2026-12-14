@@ -79,6 +79,21 @@ export const config: WebdriverIO.Config = {
       'appium:noReset': false,
       'appium:autoGrantPermissions': true,
       'appium:newCommandTimeout': 240,
+      // Appium keeps only the last 10,000 logcat lines, and the google_apis emulator writes ~400 a
+      // second, almost all from Google services: a test's first seconds were already gone by its
+      // end. Keep only what explains a failure: Java and native crashes (AndroidRuntime, DEBUG,
+      // libc), processes dying or not responding (ActivityManager), memory kills (lowmemorykiller),
+      // and React Native's own logs. The driver requires an array; WebdriverIO's type says string.
+      'appium:logcatFilterSpecs': [
+        'AndroidRuntime:V',
+        'DEBUG:V',
+        'libc:W',
+        'ActivityManager:I',
+        'lowmemorykiller:I',
+        'ReactNativeJS:V',
+        'ReactNative:V',
+        '*:S',
+      ] as unknown as string,
     },
   ],
 
