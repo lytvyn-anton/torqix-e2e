@@ -6,7 +6,7 @@ Black-box end-to-end tests for the Torqix mobile app, built with Appium, Webdriv
 
 ## Status
 
-The full testID registry and a screen-object layer for every feature are in place. The smoke spec, the Auth suite (Qase cases 2-6, 10, 11) and the Profile suite (Qase 12, 13) exist; further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver, locally and in CI. iOS runs locally on a simulator through the XCUITest driver (`PLATFORM=ios`); the suite is not stable there yet, and CI runs Android only (see Known gaps).
+The full testID registry and a screen-object layer for every feature are in place. The smoke spec, the Auth suite (Qase cases 2-6, 10, 11) and the Profile suite (Qase 12, 13) exist; further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver, iOS through the XCUITest driver on a simulator (`PLATFORM=ios`); the same specs run on both, locally and in CI. iOS is not verified end to end yet (see Known gaps).
 
 ## Prerequisites
 
@@ -63,14 +63,14 @@ The WebdriverIO Appium service starts and stops a local Appium server for the ru
 
 ## CI
 
-`.github/workflows/e2e.yml` (workflow "E2E") runs the suite on an emulator against an Android build from the private app repo (`torqix`). It is meant for both platforms; only Android exists so far, and iOS will be one more `platform` option with nothing else platform-specific. Two ways to start it:
+`.github/workflows/e2e.yml` (workflow "E2E") runs the suite against a build from the private app repo (`torqix`): Android on an emulator (Ubuntu runner), iOS on a simulator (`macos-26` runner). Two ways to start it:
 
-- **From the app repo:** running `build-android.yml` there with `run_e2e` on builds the APK and sends a `repository_dispatch` (`app-build-ready`, payload `{run_id, sha, platform}`, IDs only). This workflow then tests exactly that build, suite `all`. GitHub runs `repository_dispatch` workflows from the default branch only, so changes to `e2e.yml` take effect after they are merged.
-- **By hand** (Actions tab): inputs `platform` and `suite` (`all` by default, `smoke`, `auth`, `profile`). It takes the latest successful `build-android.yml` run on the app repo's `main`. If that APK has expired (3 days), the run fails and asks for a new `build-android.yml` run in `torqix`. The APK is found by listing the run's artifacts.
+- **From the app repo:** running `build-android.yml` or `build-ios.yml` there with `run_e2e` on builds the app and sends a `repository_dispatch` (`app-build-ready`, payload `{run_id, sha, platform}`, IDs only). This workflow then tests exactly that build, suite `all`. GitHub runs `repository_dispatch` workflows from the default branch only, so changes to `e2e.yml` take effect after they are merged.
+- **By hand** (Actions tab): inputs `platform` (`android`, `ios`) and `suite` (`all` by default, `smoke`, `auth`, `profile`). It takes the latest successful `build-<platform>.yml` run on the app repo's `main`, and finds its `torqix-<platform>-preview-*` artifact (the APK, or the zipped simulator `.app`) by listing the run's artifacts. If the artifact has expired, the run fails and asks for a new build in `torqix`.
 
-The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / android` (success or failure, also when the run is cancelled or cannot get a build) on the built commit in `torqix`, linking back to the run. Runs share one test account, so a newer run cancels an older one that is still going (the older one reports failure on its commit).
+The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / <platform>` (success or failure, also when the run is cancelled or cannot get a build) on the built commit in `torqix`, linking back to the run. Both platforms use the same test account, so runs never overlap: a new run waits for the one in progress. GitHub keeps only one waiting run, so a third run cancels the one that was waiting (it reports failure on its commit).
 
-Secrets live in the `e2e-staging` environment (only `main` can use it): `E2E_USER_EMAIL`, `E2E_USER_PASSWORD`, `TORQIX_ARTIFACTS_TOKEN` (fine-grained token, `Actions: read` on the app repo), `TORQIX_STATUS_TOKEN` (fine-grained token, `Commit statuses: write` on the app repo only; used only by the last job) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
+Secrets live in the `e2e-staging` environment (only `main` can use it): `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` (the test account, both platforms), `TORQIX_ARTIFACTS_TOKEN` (fine-grained token, `Actions: read` on the app repo), `TORQIX_STATUS_TOKEN` (fine-grained token, `Commit statuses: write` on the app repo only; used only by the last job) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
 
 This repository is public: do not add `pull_request` triggers, and never upload logs, screenshots or videos unencrypted.
 
@@ -155,8 +155,8 @@ On failure a screenshot and a screen recording are saved to `logs/artifacts/` (f
 - **The sign-up / sign-in switch link has no testID.** The app tags only the prompt text ("Don't have an account?"), so the link after it is tapped relative to that element (`tapTrailingLink`). Tagging the link in the app would remove this workaround.
 - **Profile save failure (Qase 14) and the empty states (Qase 15, 32, 42, 47, 51) are not automated.** The test account keeps its programs, journals and profile; empty states need a second, empty account, and the save failure needs the network cut mid-test.
 - **The shared account's profile alternates between two fixtures.** Profile tests save whichever of the two in `#data/profiles` is not stored, so every save is a real change.
-- **State is reset with `pm clear`**, so `resetApp` is Android only.
-- **iOS is not stable yet.** Not ported yet: resetting the app between tests and scrolling to off-screen elements. Platform-specific reads are unverified, and CI has no iOS job.
+- **iOS runs on simulators only.** `resetApp` empties the app's data container (`mobile: clearApp`), which XCUITest offers only on a simulator.
+- **iOS is not verified end to end yet.** The iOS simulator build must be code-signed (ad-hoc is enough): without signing it has no Keychain access, so signing in and signing up fail in the app itself. Until then only the tests that never reach the Keychain (Qase 3, 5, 6) pass on iOS; scrolling (Profile) and the remaining platform-specific reads are still unverified there.
 
 ## Finding locators
 

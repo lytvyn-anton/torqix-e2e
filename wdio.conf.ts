@@ -101,6 +101,13 @@ function iosCapabilities(): WebdriverIO.Capabilities {
     'appium:newCommandTimeout': 240,
     // The first session builds WebDriverAgent with xcodebuild, which takes minutes on a cold cache.
     'appium:wdaLaunchTimeout': 240_000,
+    // The iOS counterpart of logcatFilterSpecs above: unfiltered, XCTest's testmanagerd filled
+    // Appium's 10,000-line buffer within one test, and even the app's own process logs ~4,000
+    // system lines (RunningBoard, XCTest) per test. Keep React Native's log (JS errors, console)
+    // and the app's errors and faults. Crash reports come separately (`crashlog`).
+    'appium:iosSimulatorLogsPredicate':
+      `process == ${JSON.stringify(env.ios.executable)} AND ` +
+      `(subsystem == "com.facebook.react.log" OR messageType == error OR messageType == fault)`,
   };
 }
 
@@ -127,7 +134,9 @@ export const config: WebdriverIO.Config = {
   framework: 'mocha',
   mochaOpts: {
     ui: 'bdd',
-    timeout: 120_000,
+    // Per test, hooks apart. Profile 13 (save, sign out, sign in, check every field) takes 60-105 s on
+    // the emulator, so 120 s left no headroom.
+    timeout: 180_000,
     forbidOnly: env.ci,
     retries,
   },
