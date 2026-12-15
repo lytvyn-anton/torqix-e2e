@@ -11,8 +11,11 @@ import { accountMenu, homeScreen, settingsScreen, signInScreen } from '#screens'
 const savePasswordNotNow =
   '-ios class chain:**/XCUIElementTypeSheet[`name == "Save Password?"`]/**/XCUIElementTypeButton[`name == "Not Now"`]';
 
-/** How long to wait for the sheet after Home is up: it slides in a moment after the sign-in. */
-const SAVE_PASSWORD_WAIT = 5_000;
+/**
+ * How long to wait for the sheet after Home is up. Usually a moment, but the first sign-in on a
+ * freshly booted simulator (every CI run) took longer than 5 s.
+ */
+const SAVE_PASSWORD_WAIT = 20_000;
 
 export async function signIn(credentials: Credentials = users.registered): Promise<void> {
   await signInScreen.waitForDisplayed();
