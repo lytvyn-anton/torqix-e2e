@@ -71,6 +71,19 @@ async function iosKeyboardRect(): Promise<(Size & { x: number; y: number }) | un
   return rect && overlapsWindow(rect, await windowSize()) ? rect : undefined;
 }
 
+/**
+ * Whether `element` is on screen. Android: the driver's own `displayed`. iOS: XCUITest reports a
+ * non-accessible container (a screen root, a card, a sheet, a loading view) as not visible even when
+ * it fills the screen, so there it counts as displayed when it exists and its frame overlaps the window.
+ */
+export async function isOnScreen(element: WebdriverIO.Element): Promise<boolean> {
+  if (!driver.isIOS) return element.isDisplayed();
+  if (!(await element.isExisting())) return false;
+  // The element can go between the two calls (a screen being replaced).
+  const rect = await driver.getElementRect(element.elementId).catch(() => undefined);
+  return rect !== undefined && overlapsWindow(rect, await windowSize());
+}
+
 /** Swipes per direction before giving up on finding an element in a scroll container. */
 const MAX_SWIPES = 10;
 
@@ -116,6 +129,19 @@ export abstract class Fragment {
     const target = await this.element(id);
     await target.waitForDisplayed({ timeoutMsg: `${id} is not displayed in ${this.toString()}` });
     return target;
+  }
+
+  /**
+   * Whether `id` is anywhere in the scroll container: on screen now, or after scrolling through all
+   * of it. For asserting that something is not rendered: an element below the fold is not displayed
+   * either, so a plain `not.toBeDisplayed()` would pass for it.
+   */
+  protected async isReachable(id: string): Promise<boolean> {
+    const { scrollable } = this.options;
+    if (scrollable && !(await this.element(id).isDisplayed())) {
+      await this.scrollTo(id, scrollable);
+    }
+    return this.element(id).isDisplayed();
   }
 
   /**
@@ -251,8 +277,10 @@ export abstract class Component extends Fragment {
     return this.reveal(this.rootId);
   }
 
-  async waitForDisplayed(): Promise<this> {
+  /** `timeout` defaults to the global `waitforTimeout`. */
+  async waitForDisplayed({ timeout }: { timeout?: number } = {}): Promise<this> {
     await driver.waitUntil(() => this.isDisplayed(), {
+      timeout,
       timeoutMsg: `${this.toString()} is not displayed`,
     });
     return this;
@@ -264,18 +292,9 @@ export abstract class Component extends Fragment {
     });
   }
 
-  /**
-   * Whether the root is on screen. Android: the driver's own `displayed`. iOS: XCUITest reports a
-   * non-accessible container (a screen root, a card, a sheet) as not visible even when it fills the
-   * screen, so there the root counts as displayed when it exists and its frame overlaps the window.
-   */
+  /** Whether the root is on screen. */
   async isDisplayed(): Promise<boolean> {
-    const root = await this.root;
-    if (!driver.isIOS) return root.isDisplayed();
-    if (!(await root.isExisting())) return false;
-    // The element can go between the two calls (a screen being replaced).
-    const rect = await driver.getElementRect(root.elementId).catch(() => undefined);
-    return rect !== undefined && overlapsWindow(rect, await windowSize());
+    return isOnScreen(await this.root);
   }
 
   override toString(): string {

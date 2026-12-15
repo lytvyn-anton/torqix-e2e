@@ -24,6 +24,9 @@ async function expectProfile(profile: Profile): Promise<void> {
       const option = await profileScreen.equipment.revealedOption(item);
       await expectChecked(option, profile.equipment.includes(item));
     }
+  } else {
+    // The options are shown all together or not at all, so one stands for the group.
+    expect(await profileScreen.equipment.offers(allEquipment[0])).toBe(false);
   }
   await expectChecked(await profileScreen.split.revealedOption(profile.split));
 }

@@ -6,14 +6,14 @@ export type Equipment =
   'dumbbells' | 'barbell' | 'kettlebell' | 'resistance_bands' | 'pull_up_bar' | 'bench';
 export type Split = 'full_body' | 'split' | 'no_preference';
 
-export const allEquipment: readonly Equipment[] = [
+export const allEquipment = [
   'dumbbells',
   'barbell',
   'kettlebell',
   'resistance_bands',
   'pull_up_bar',
   'bench',
-];
+] as const satisfies readonly Equipment[];
 
 export interface Profile {
   age: number;

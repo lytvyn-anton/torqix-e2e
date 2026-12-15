@@ -1,5 +1,6 @@
 export const testIds = {
   app: {
+    resolving: 'app-resolving',
     tabs: {
       home: 'tab-home',
       programs: 'tab-programs',

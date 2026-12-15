@@ -6,7 +6,7 @@ Black-box end-to-end tests for the Torqix mobile app, built with Appium, Webdriv
 
 ## Status
 
-The full testID registry and a screen-object layer for every feature are in place. The smoke spec, the Auth suite (Qase cases 2-6, 10, 11) and the Profile suite (Qase 12, 13) exist; further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver, iOS through the XCUITest driver on a simulator (`PLATFORM=ios`); the same specs run on both, locally and in CI. The whole suite passes on both.
+The full testID registry and a screen-object layer for every feature are in place. The smoke spec (Qase case 4, sign in), the Auth suite (Qase 2, 3, 5, 6, 10, 11, plus the smoke spec) and the Profile suite (Qase 12, 13) exist; further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver, iOS through the XCUITest driver on a simulator (`PLATFORM=ios`); the same specs run on both, locally and in CI. The whole suite passes on both.
 
 ## Prerequisites
 
@@ -151,7 +151,8 @@ Rules the layers follow:
 
 - **One source of locators.** Selectors are built only from `testIds`; no text, XPath or index locators. `test-ids.ts` mirrors the app's `testIds` tree key for key, so a lookup in the app source maps 1:1. When the app adds or renames a testID, change it here first.
 - **Specs talk to screens, never to selectors.** Screen objects expose intent (`signIn`, `choose('delete')`) and elements for assertions; they do not assert. Assertions live in specs and use `expect-webdriverio` matchers, which retry.
-- **No sleeps.** Every wait is on a condition (`waitForDisplayed`, `waitForLoaded`, `waitUntil`). UiAutomator2's own idle wait is turned off (`waitForIdleTimeout: 0`): animated screens never go idle and each command would wait 10 s.
+- **No sleeps.** Every wait is on a condition (`waitForDisplayed`, `waitForLoaded`, `waitUntil`). `waitForLoaded` first waits for a positive sign that the screen opened (its root or a loading indicator), then for the indicator to go, both within the screen's `loadingTimeout`. UiAutomator2's own idle wait is turned off (`waitForIdleTimeout: 0`): animated screens never go idle and each command would wait 10 s.
+- **"Not rendered" is checked by scrolling.** An element below the fold is not displayed either, so absence inside a scrolling form goes through `isReachable` (e.g. `equipment.offers(item)`), which looks through the whole container.
 - **Scrolling is bounded.** An element in a scroll container is reached by `mobile: scrollGesture`, at most 10 swipes each way; `UiScrollable.scrollIntoView` is not used, as it can run for minutes on a re-rendering list.
 - **Radio and checkbox state is read from `checked`** (`expectChecked` in `#core/matchers`); `toBeSelected` misreads checkboxes on Android.
 - **Lists are addressed by entity.** Parameterised components (`programsScreen.card(id)`, `journalsTab.rowByName(name)`) resolve the entity ID from the item's testID.

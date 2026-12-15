@@ -179,7 +179,8 @@ export const config: WebdriverIO.Config = {
   // .github/workflows/e2e.yml, so add a new suite in both places.
   suites: {
     smoke: ['./test/specs/smoke.e2e.ts'],
-    auth: ['./test/specs/auth.e2e.ts'],
+    // Qase 4 (sign in) lives in the smoke spec, so that a full run does not repeat it.
+    auth: ['./test/specs/smoke.e2e.ts', './test/specs/auth.e2e.ts'],
     profile: ['./test/specs/profile.e2e.ts'],
   },
   maxInstances: 1,

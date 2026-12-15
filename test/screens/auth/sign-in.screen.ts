@@ -10,7 +10,9 @@ class SignInScreen extends Screen {
   readonly password = new TextField(ids.password, { scrollable });
 
   constructor() {
-    super(ids.screen, { scrollable });
+    // On a cold start the app shows only this spinner until it has restored the stored session (or
+    // found none), so a loaded sign-in screen means "signed out", not "not signed in yet".
+    super(ids.screen, { loading: testIds.app.resolving, scrollable });
   }
 
   get error(): ChainablePromiseElement {

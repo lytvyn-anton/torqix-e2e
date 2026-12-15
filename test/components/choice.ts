@@ -24,6 +24,11 @@ export class OptionGroup extends Fragment {
     return this.reveal(this.ids.option(value));
   }
 
+  /** Whether the form offers the option at all, on screen or further down. */
+  offers(value: ChoiceValue): Promise<boolean> {
+    return this.isReachable(this.ids.option(value));
+  }
+
   async select(value: ChoiceValue): Promise<void> {
     await this.tap(this.ids.option(value));
   }
