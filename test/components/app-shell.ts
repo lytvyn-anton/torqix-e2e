@@ -5,7 +5,8 @@ import { ActionSheet, Sheet } from '#components/sheets';
 export type Tab = keyof typeof testIds.app.tabs;
 
 class TabBar extends Fragment {
-  constructor() {
+  // Public: Fragment's constructor is protected.
+  public constructor() {
     super();
   }
 

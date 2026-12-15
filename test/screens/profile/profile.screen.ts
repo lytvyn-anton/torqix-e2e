@@ -33,7 +33,11 @@ class ProfileScreen extends Screen {
   readonly discardSheet = new ConfirmSheet(ids.discard);
 
   constructor() {
-    super(ids.sectionBody, { loading: ids.loading, loadingTimeout: timeouts.screenLoad, ...inForm });
+    super(ids.sectionBody, {
+      loading: ids.loading,
+      loadingTimeout: timeouts.screenLoad,
+      ...inForm,
+    });
   }
 
   get loadError(): ChainablePromiseElement {

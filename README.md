@@ -42,7 +42,8 @@ aapt2 dump badging /path/to/app.apk | grep package:
 Start the emulator first (give it at least 4 GB of RAM, e.g. `emulator -avd <name> -memory 4096`), then:
 
 ```bash
-npm run check                  # type check, import rules, suite names vs the CI workflow
+npm run check                  # type check, lint, formatting, suite names vs the CI workflow
+npm run format                 # apply Prettier
 npm test                       # all specs
 npm test -- --suite smoke      # one suite (smoke, auth, profile)
 ```
@@ -71,6 +72,8 @@ The WebdriverIO Appium service starts and stops a local Appium server for the ru
 The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / <platform>` (success or failure, also when the run is cancelled or cannot get a build) on the built commit in `torqix`, linking back to the run. Both platforms use the same test account, so runs never overlap: a new run waits for the one in progress. GitHub keeps only one waiting run, so a third run cancels the one that was waiting (it reports failure on its commit).
 
 Secrets live in the `e2e-staging` environment (only `main` can use it): `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` (the test account, both platforms), `TORQIX_ARTIFACTS_TOKEN` (fine-grained token, `Actions: read` on the app repo), `TORQIX_STATUS_TOKEN` (fine-grained token, `Commit statuses: write` on the app repo only; used only by the last job) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
+
+`.github/workflows/check.yml` (workflow "Check") runs `npm run check` and `npm audit --audit-level=high` on every push to any branch. It uses no secrets and no environment, so a branch is checked before it is merged. Dependabot (`.github/dependabot.yml`) proposes npm and GitHub Actions updates weekly.
 
 This repository is public: do not add `pull_request` triggers, and never upload logs, screenshots or videos unencrypted.
 
@@ -144,8 +147,9 @@ Rules the layers follow:
 - **Radio and checkbox state is read from `checked`** (`expectChecked` in `#core/matchers`); `toBeSelected` misreads checkboxes on Android.
 - **Lists are addressed by entity.** Parameterised components (`programsScreen.card(id)`, `journalsTab.rowByName(name)`) resolve the entity ID from the item's testID.
 - **Each spec file is independent.** A session starts from a fresh install (`noReset: false`); a spec builds the state it needs through flows.
-- **Every import uses an alias** (`#core/*`, `#components/*`, `#screens`, `#flows/*`, `#data/*`, `#config/*`, defined in `package.json` `imports`); relative imports are not used. `npm run lint:imports` fails on them.
+- **Every import uses an alias** (`#core/*`, `#components/*`, `#screens`, `#flows/*`, `#data/*`, `#config/*`, defined in `package.json` `imports`); relative imports are not used. ESLint (`npm run lint`) fails on them.
 - **Every test carries its Qase ID.**
+- **Lint catches what the type checker cannot.** ESLint runs typescript-eslint's `strictTypeChecked` rules, so a missing `await` before `expect()`, `tap()` or a wait fails `npm run check`, and so do `.only`, `browser.pause()` and `browser.debug()`. typescript-eslint needs the TypeScript compiler API, which TypeScript 7 does not ship yet: `typescript` in `package.json` is the TypeScript 6 API package (`@typescript/typescript6`), loaded only by lint, and `tsc` is TypeScript 7 (`@typescript/native`).
 
 On failure a screenshot and a screen recording are saved to `logs/artifacts/` (for every test with `DEBUG_ARTIFACTS=true`). With `CI` set, `.only` fails the run.
 

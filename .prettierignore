@@ -1,0 +1,5 @@
+logs/
+.claude/
+package-lock.json
+# Prose is wrapped by hand.
+*.md

@@ -2,7 +2,10 @@ import { Component } from '#core/component';
 
 type StructuralKey = 'root' | 'backdrop' | 'cancel' | 'error' | 'panel';
 
-export type SheetItem<T> = Exclude<{ [K in keyof T]: T[K] extends string ? K : never }[keyof T], StructuralKey>;
+export type SheetItem<T> = Exclude<
+  { [K in keyof T]: T[K] extends string ? K : never }[keyof T],
+  StructuralKey
+>;
 
 export interface SheetIds {
   root: string;
@@ -10,18 +13,19 @@ export interface SheetIds {
 }
 
 export class Sheet<T extends SheetIds = SheetIds> extends Component {
-  constructor(protected readonly ids: T) {
+  // The Record half lets select() index by SheetItem<T> as a string without a cast.
+  constructor(protected readonly ids: T & Record<SheetItem<T>, string>) {
     super(ids.root);
   }
 
   async select(item: SheetItem<T>): Promise<void> {
     await this.waitForDisplayed();
-    await this.tap(this.ids[item] as string);
+    await this.tap(this.ids[item]);
   }
 
   async dismiss(): Promise<void> {
     if (!this.ids.backdrop) {
-      throw new Error(`${this} has no backdrop`);
+      throw new Error(`${this.toString()} has no backdrop`);
     }
     const backdrop = await this.reveal(this.ids.backdrop);
     const { height } = await backdrop.getSize();

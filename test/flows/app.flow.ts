@@ -5,7 +5,9 @@ export function appId(): string {
   const capability = driver.isIOS ? 'bundleId' : 'appPackage';
   const id = (driver.capabilities as Record<string, unknown>)[capability];
   if (typeof id !== 'string') {
-    throw new Error(`The session did not report ${capability}; cannot tell which app is under test.`);
+    throw new Error(
+      `The session did not report ${capability}; cannot tell which app is under test.`,
+    );
   }
   return id;
 }

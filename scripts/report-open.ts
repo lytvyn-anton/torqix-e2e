@@ -23,17 +23,31 @@ if (!existsSync(identity)) {
 }
 
 const dir = await mkdtemp(join(tmpdir(), `torqix-e2e-${runId}-`));
-const run = (command: string, args: string[]) => execFileSync(command, args, { cwd: dir, stdio: 'inherit' });
+const run = (command: string, args: string[]) =>
+  execFileSync(command, args, { cwd: dir, stdio: 'inherit' });
 
-run('gh', ['run', 'download', runId, '--repo', 'lytvyn-anton/torqix-e2e', '--name', 'e2e-report-encrypted', '--dir', dir]);
+run('gh', [
+  'run',
+  'download',
+  runId,
+  '--repo',
+  'lytvyn-anton/torqix-e2e',
+  '--name',
+  'e2e-report-encrypted',
+  '--dir',
+  dir,
+]);
 run('age', ['--decrypt', '--identity', identity, '--output', 'report.tar.gz', 'report.tar.gz.age']);
 run('tar', ['xzf', 'report.tar.gz']);
 
 const report = join(dir, 'logs/allure-report/index.html');
 if (!existsSync(report)) {
-  console.error(`The artifact has no Allure report (the run may have stopped early). Raw logs: ${join(dir, 'logs')}`);
+  console.error(
+    `The artifact has no Allure report (the run may have stopped early). Raw logs: ${join(dir, 'logs')}`,
+  );
   process.exit(1);
 }
 console.log(`Report: ${report}\nLogs:   ${join(dir, 'logs')}`);
-const opener = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';
+const opener =
+  process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open';
 execFileSync(opener, [report]);

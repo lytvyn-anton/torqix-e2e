@@ -30,7 +30,9 @@ function platform(): Platform {
  * Xcode SDK's own (e.g. 27.2), which fails when only an older runtime (27.0) is installed.
  */
 function newestIosRuntime(): string {
-  const { runtimes } = JSON.parse(execFileSync('xcrun', ['simctl', 'list', 'runtimes', '--json'], { encoding: 'utf8' })) as {
+  const { runtimes } = JSON.parse(
+    execFileSync('xcrun', ['simctl', 'list', 'runtimes', '--json'], { encoding: 'utf8' }),
+  ) as {
     runtimes: { platform: string; version: string; isAvailable: boolean }[];
   };
   const versions = runtimes
@@ -38,7 +40,8 @@ function newestIosRuntime(): string {
     .map((runtime) => runtime.version)
     .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
   const newest = versions.at(-1);
-  if (!newest) throw new Error('No iOS simulator runtime is installed (xcrun simctl list runtimes).');
+  if (!newest)
+    throw new Error('No iOS simulator runtime is installed (xcrun simctl list runtimes).');
   return newest;
 }
 
@@ -94,6 +97,6 @@ export const env = {
       return optional('IOS_PLATFORM_VERSION') ?? newestIosRuntime();
     },
   },
-  ci: Boolean(process.env.CI),
+  ci: process.env.CI === 'true',
   required,
 };

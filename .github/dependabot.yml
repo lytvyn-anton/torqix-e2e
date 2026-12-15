@@ -1,0 +1,24 @@
+# Weekly updates for npm packages and the SHA-pinned GitHub Actions. Related packages are grouped
+# so that one PR moves them together.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      wdio:
+        patterns: ['@wdio/*', 'webdriverio', 'wdio-*']
+      appium:
+        patterns: ['appium', 'appium-*']
+      lint:
+        patterns: ['eslint', '@eslint/*', 'eslint-*', 'typescript-eslint', 'globals', 'prettier']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']

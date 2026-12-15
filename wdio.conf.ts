@@ -7,7 +7,8 @@ import { appId } from '#flows/app.flow';
 process.env.QASE_TESTOPS_API_TOKEN ??= process.env.QASE_API_TOKEN;
 
 // CommonJS module: under ESM the reporter class sits on `.default`.
-const QaseReporter = (qaseModule as unknown as { default?: typeof qaseModule }).default ?? qaseModule;
+const QaseReporter =
+  (qaseModule as unknown as { default?: typeof qaseModule }).default ?? qaseModule;
 
 const artifactsDir = './logs/artifacts';
 // Raw Allure results: the source of both the visual report (allurerc.mjs) and the public CI summary
@@ -22,7 +23,13 @@ const retries = Number(process.env.E2E_RETRIES ?? (env.ci ? 1 : 0));
 const qaseIdsPattern = /\(Qase ID: ([\d,]+)\)$/;
 
 // Values of `queryAppState`: anything below 4 means the app was not on screen when the test failed.
-const appStates = ['not installed', 'not running', 'running in background (suspended)', 'running in background', 'running in foreground'];
+const appStates = [
+  'not installed',
+  'not running',
+  'running in background (suspended)',
+  'running in background',
+  'running in foreground',
+];
 
 /**
  * Device logs read on a failure. Android: logcat (a crash leaves its stack trace there). iOS: the
@@ -40,8 +47,14 @@ type LogEntry = { timestamp: number; level: string; message: string };
  * tell a slow backend from a crashed app without this.
  */
 async function deviceDiagnostics(): Promise<string> {
-  const state = await driver.queryAppState(appId()).catch((error: Error) => `unknown (${error.message})`);
-  const report = [`App state: ${typeof state === 'number' ? (appStates[state] ?? String(state)) : state}`];
+  const state = await driver
+    .queryAppState(appId())
+    .catch(
+      (error: unknown) => `unknown (${error instanceof Error ? error.message : String(error)})`,
+    );
+  const report = [
+    `App state: ${typeof state === 'number' ? (appStates[state] ?? String(state)) : state}`,
+  ];
   for (const type of deviceLogTypes()) {
     const entries = (await driver.getLogs(type).catch(() => [])) as LogEntry[];
     report.push('', `${type} since the test started (${entries.length} lines):`);
@@ -52,7 +65,11 @@ async function deviceDiagnostics(): Promise<string> {
   return report.join('\n');
 }
 
-function fileName(passed: boolean, test: { parent: string; title: string }, attempt: number): string {
+function fileName(
+  passed: boolean,
+  test: { parent: string; title: string },
+  attempt: number,
+): string {
   const prefix = `${passed ? 'passed' : 'failed'}${attempt > 0 ? `_retry${attempt}` : ''}`;
   return `${prefix}_${test.parent} ${test.title}`.replace(/[^\w-]+/g, '_').slice(0, 120);
 }
@@ -143,7 +160,10 @@ export const config: WebdriverIO.Config = {
 
   reporters: [
     'spec',
-    [QaseReporter, { disableWebdriverStepsReporting: true, disableWebdriverScreenshotsReporting: false }],
+    [
+      QaseReporter,
+      { disableWebdriverStepsReporting: true, disableWebdriverScreenshotsReporting: false },
+    ],
     [
       'allure',
       {
@@ -173,7 +193,7 @@ export const config: WebdriverIO.Config = {
 
   beforeTest: async (test) => {
     // Links the test to its Qase case(s) in the Allure report.
-    for (const id of test.title.match(qaseIdsPattern)?.[1]?.split(',') ?? []) addTestId(id);
+    for (const id of test.title.match(qaseIdsPattern)?.[1]?.split(',') ?? []) await addTestId(id);
     await browser.startRecordingScreen();
     // `getLogs` returns only what came since its last call: drain it so a failure shows this test's lines.
     for (const type of deviceLogTypes()) await driver.getLogs(type).catch(() => []);
@@ -187,11 +207,11 @@ export const config: WebdriverIO.Config = {
     const screenshot = await browser.saveScreenshot(`${artifactsDir}/${name}.png`);
     const recording = Buffer.from(video, 'base64');
     await writeFile(`${artifactsDir}/${name}.mp4`, recording);
-    addAttachment('Screenshot', screenshot, 'image/png');
-    addAttachment('Screen recording', recording, 'video/mp4');
+    await addAttachment('Screenshot', screenshot, 'image/png');
+    await addAttachment('Screen recording', recording, 'video/mp4');
     const diagnostics = await deviceDiagnostics();
     await writeFile(`${artifactsDir}/${name}.device.txt`, diagnostics);
-    addAttachment('App state and device logs', diagnostics, 'text/plain');
+    await addAttachment('App state and device logs', diagnostics, 'text/plain');
   },
 
   // Quieter in CI: the run's console log is public, and info level echoes every command's arguments.

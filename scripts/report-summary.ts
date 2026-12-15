@@ -50,7 +50,9 @@ async function readResults(dir: string): Promise<AllureResult[]> {
   } catch {
     return [];
   }
-  return Promise.all(files.map(async (file) => JSON.parse(await readFile(join(dir, file), 'utf8')) as AllureResult));
+  return Promise.all(
+    files.map(async (file) => JSON.parse(await readFile(join(dir, file), 'utf8')) as AllureResult),
+  );
 }
 
 function label(result: AllureResult, name: string): string | undefined {
@@ -65,7 +67,8 @@ function toTests(results: AllureResult[]): Test[] {
   }
   return [...byTest.values()].map((attempts) => {
     attempts.sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
-    const final = attempts.at(-1)!;
+    const final = attempts.at(-1);
+    if (!final) throw new Error('A test with no results');
     const status = final.status ?? 'unknown';
     const outcome =
       status === 'skipped'
@@ -94,8 +97,8 @@ function toTests(results: AllureResult[]): Test[] {
 
 const secretNamePattern = /TOKEN|PASSWORD|SECRET|EMAIL|KEY|RECIPIENT|CREDENTIAL/i;
 const secretValues = Object.entries(process.env)
-  .filter(([name, value]) => secretNamePattern.test(name) && value && value.trim().length >= 4)
-  .map(([, value]) => value!.trim())
+  .flatMap(([name, value]) => (secretNamePattern.test(name) && value?.trim() ? [value.trim()] : []))
+  .filter((value) => value.length >= 4)
   .sort((a, b) => b.length - a.length);
 
 // Locators may stay readable: they come from the test code, never from typed input.
@@ -110,17 +113,21 @@ function cleanText(text: string): string {
   for (const secret of secretValues) clean = clean.split(secret).join('[secret]');
   clean = clean.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]');
   const kept: string[] = [];
+  // UiSelector locators are parked as \u0000<n>\u0000 while quoted values are masked.
+  /* eslint-disable no-control-regex */
   clean = clean.replace(uiSelectorPattern, (locator) => `\u0000${kept.push(locator) - 1}\u0000`);
   clean = clean.replace(quotedPattern, (match, quote: string, value: string) =>
     locatorPattern.test(value) || /^\u0000\d+\u0000$/.test(value) ? match : `${quote}…${quote}`,
   );
-  return clean.replace(/\u0000(\d+)\u0000/g, (_, index: string) => kept[Number(index)]!);
+  return clean.replace(/\u0000(\d+)\u0000/g, (_, index: string) => kept[Number(index)] ?? '');
+  /* eslint-enable no-control-regex */
 }
 
 function publicMessage(message: string | undefined): string {
   const firstLine =
     (message ?? '')
       // ANSI colour codes from the matchers.
+      // eslint-disable-next-line no-control-regex
       .replace(/\u001b\[[\d;]*m/g, '')
       .split('\n')
       .map((line) => line.trim())
@@ -169,7 +176,10 @@ function bar(tests: Test[]): string {
   let out = '';
   parts.forEach(([cell, n], index) => {
     if (!n) return;
-    const width = index === parts.length - 1 ? cells - used : Math.max(1, Math.round((n / tests.length) * cells));
+    const width =
+      index === parts.length - 1
+        ? cells - used
+        : Math.max(1, Math.round((n / tests.length) * cells));
     const capped = Math.min(width, cells - used);
     out += cell.repeat(Math.max(0, capped));
     used += capped;
@@ -186,12 +196,16 @@ function render(tests: Test[], results: AllureResult[]): string {
   lines.push(`## 🧪 E2E results · ${html(platform)} · suite \`${html(suite)}\``, '');
 
   if (!tests.length) {
-    lines.push('> ⚠️ No test results: the run stopped before any test finished. See the job log.', '');
+    lines.push(
+      '> ⚠️ No test results: the run stopped before any test finished. See the job log.',
+      '',
+    );
     return lines.join('\n');
   }
 
   const wall =
-    Math.max(...results.map((r) => r.stop ?? 0)) - Math.min(...results.map((r) => r.start ?? Number.MAX_SAFE_INTEGER));
+    Math.max(...results.map((r) => r.stop ?? 0)) -
+    Math.min(...results.map((r) => r.start ?? Number.MAX_SAFE_INTEGER));
   const failed = count(tests, 'failed');
   const flaky = count(tests, 'flaky');
 
@@ -206,8 +220,14 @@ function render(tests: Test[], results: AllureResult[]): string {
 
   // Per top-level suite.
   const suites = new Map<string, Test[]>();
-  for (const test of tests) suites.set(test.path[0]!, [...(suites.get(test.path[0]!) ?? []), test]);
-  lines.push('| Suite | | ✅ Passed | ❌ Failed | 🔁 Flaky | ⏭️ Skipped | ⏱️ Time |', '|---|:-:|-:|-:|-:|-:|-:|');
+  for (const test of tests) {
+    const [suite = '(no suite)'] = test.path;
+    suites.set(suite, [...(suites.get(suite) ?? []), test]);
+  }
+  lines.push(
+    '| Suite | | ✅ Passed | ❌ Failed | 🔁 Flaky | ⏭️ Skipped | ⏱️ Time |',
+    '|---|:-:|-:|-:|-:|-:|-:|',
+  );
   for (const [name, group] of [...suites].sort(([a], [b]) => a.localeCompare(b))) {
     const icon = count(group, 'failed') ? '❌' : count(group, 'flaky') ? '🔁' : '✅';
     const time = group.reduce((sum, test) => sum + test.duration, 0);
@@ -238,7 +258,9 @@ function render(tests: Test[], results: AllureResult[]): string {
   if (flakyTests.length) {
     lines.push(`### 🔁 Flaky: passed on a retry (${flakyTests.length})`, '');
     for (const test of flakyTests) {
-      const firstError = publicMessage(test.attempts.find((a) => a.status !== 'passed')?.statusDetails?.message);
+      const firstError = publicMessage(
+        test.attempts.find((a) => a.status !== 'passed')?.statusDetails?.message,
+      );
       lines.push(
         `<details><summary><b>${html(test.name)}</b> · ${where(test)} · ${test.attempts.length} attempts ${qaseLinks(test)}</summary>`,
         '',
@@ -250,8 +272,14 @@ function render(tests: Test[], results: AllureResult[]): string {
   }
 
   const slowest = [...tests].sort((a, b) => b.duration - a.duration).slice(0, 5);
-  lines.push('<details><summary>⏱️ Slowest tests</summary>', '', '| Test | Suite | Time |', '|---|---|-:|');
-  for (const test of slowest) lines.push(`| ${html(test.name)} | ${where(test)} | ${duration(test.duration)} |`);
+  lines.push(
+    '<details><summary>⏱️ Slowest tests</summary>',
+    '',
+    '| Test | Suite | Time |',
+    '|---|---|-:|',
+  );
+  for (const test of slowest)
+    lines.push(`| ${html(test.name)} | ${where(test)} | ${duration(test.duration)} |`);
   lines.push('', '</details>', '');
 
   const open = runId ? `npm run report:open -- ${runId}` : 'npm run report:open -- <run-id>';
@@ -268,7 +296,8 @@ const results = await readResults(resultsDir);
 const tests = toTests(results);
 const markdown = render(tests, results);
 
-if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`);
+if (process.env.GITHUB_STEP_SUMMARY)
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`);
 else console.log(markdown);
 
 if (process.env.GITHUB_OUTPUT && tests.length) {
