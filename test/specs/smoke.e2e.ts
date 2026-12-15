@@ -5,6 +5,6 @@ import { homeScreen } from '#screens';
 describe('Smoke', () => {
   it('signs in and lands on Home', async () => {
     await signIn();
-    await expectDisplayed(homeScreen.today);
+    await expectDisplayed(homeScreen);
   });
 });

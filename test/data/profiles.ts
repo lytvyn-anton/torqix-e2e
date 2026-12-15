@@ -32,7 +32,7 @@ export interface Profile {
 }
 
 /**
- * Two complete profiles that differ in every field. The test account is shared and keeps its
+ * Two complete profiles that differ in every field. The test account is reused and keeps its
  * profile between runs, so a test saves whichever of the two is not stored now: the save is
  * always a real change, and a stale value from the previous run cannot make an assertion pass.
  */

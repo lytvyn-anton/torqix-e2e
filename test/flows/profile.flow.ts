@@ -8,7 +8,7 @@ export async function openProfile(): Promise<typeof profileScreen> {
 
 /**
  * The fixture from `#data/profiles` that differs from the stored profile (told apart by age),
- * so saving it is always a real change on the shared test account. Expects Profile to be open.
+ * so saving it is always a real change on the reused test account. Expects Profile to be open.
  */
 export async function profileToChangeTo(): Promise<Profile> {
   return (await profileScreen.age.value()) === String(profiles.gym.age)

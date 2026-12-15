@@ -7,12 +7,15 @@ export interface Credentials {
 
 export const users = {
   /**
-   * The registered test account, the same on both platforms. Runs must therefore not overlap: the
-   * Profile tests overwrite its stored profile (CI runs one at a time). A per-platform account,
-   * if one is added, is chosen here by `env.platform`.
+   * The registered test account of the platform under test. Each platform has its own, so an
+   * Android and an iOS run can overlap; two runs on one platform cannot, because the Profile tests
+   * overwrite the account's stored profile. Both accounts have the same password.
    */
   get registered(): Credentials {
-    return { email: env.required('E2E_USER_EMAIL'), password: env.required('E2E_USER_PASSWORD') };
+    return {
+      email: env.required(env.platform === 'ios' ? 'E2E_IOS_USER_EMAIL' : 'E2E_ANDROID_USER_EMAIL'),
+      password: env.required('E2E_USER_PASSWORD'),
+    };
   },
 };
 

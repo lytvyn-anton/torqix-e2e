@@ -111,7 +111,7 @@ describe('Auth', () => {
     it(qase(4, 'Sign in with valid credentials'), async () => {
       await signIn();
 
-      await expectDisplayed(homeScreen.today);
+      await expectDisplayed(homeScreen);
       await expectDisplayed(signInScreen, false);
 
       await accountMenu.openSettings();
@@ -129,7 +129,7 @@ describe('Auth', () => {
 
       await expect(signInScreen.error).toBeDisplayed();
       await expectDisplayed(signInScreen);
-      await expectDisplayed(homeScreen.today, false);
+      await expectDisplayed(homeScreen, false);
     });
 
     it(qase(6, 'Sign in validation for empty fields'), async () => {
@@ -157,7 +157,7 @@ describe('Auth', () => {
             [signInScreen.password.error, scenario.passwordError],
           ]);
           await expect(signInScreen.error).not.toBeDisplayed();
-          await expectDisplayed(homeScreen.today, false);
+          await expectDisplayed(homeScreen, false);
         });
       }
     });
@@ -175,7 +175,7 @@ describe('Auth', () => {
       // The session is gone for good, not just hidden: a cold start must not restore it.
       await restartApp();
       await signInScreen.waitForDisplayed();
-      await expectDisplayed(homeScreen.today, false);
+      await expectDisplayed(homeScreen, false);
     });
 
     it(qase(11, 'Sign out can be cancelled'), async () => {
