@@ -23,17 +23,18 @@ async function expectShown(expected: ReadonlyArray<readonly [Field, boolean]>): 
   }
 }
 
-describe('Auth', () => {
-  beforeEach(async () => {
-    await resetApp();
-    await signInScreen.waitForDisplayed();
-  });
+/** Opens an empty sign-up form in a signed-out app. */
+async function openSignUp(): Promise<void> {
+  await resetApp();
+  await signInScreen.waitForLoaded();
+  await signInScreen.goToSignUp();
+  await signUpScreen.waitForDisplayed();
+}
 
+// Signing in with valid credentials (Qase 4) is the smoke test: smoke.e2e.ts, also part of this suite.
+describe('Auth', () => {
   describe('Sign up', () => {
-    beforeEach(async () => {
-      await signInScreen.goToSignUp();
-      await signUpScreen.waitForDisplayed();
-    });
+    beforeEach(openSignUp);
 
     it(qase(2, 'Sign up with an already registered email'), async () => {
       await signUpScreen.signUp(users.registered.email, signUpPassword);
@@ -46,7 +47,9 @@ describe('Auth', () => {
       qase(3, 'Sign up validation: empty, invalid email, short and too long password'),
       async () => {
         const { minLength, maxLength } = passwordRules;
-        const validEmail = 'someone@example.com';
+        // Registered already: if the app ever stops rejecting one of these passwords, the sign-up it
+        // sends creates no account.
+        const validEmail = users.registered.email;
         // Where the password is acceptable, the email is deliberately malformed so the form is
         // still rejected and no account is created by a boundary check.
         const invalidEmail = 'not-an-email';
@@ -90,8 +93,12 @@ describe('Auth', () => {
           },
         ];
 
-        for (const { name, email, password, emailError, passwordError } of scenarios) {
+        for (const [index, scenario] of scenarios.entries()) {
+          const { name, email, password, emailError, passwordError } = scenario;
           await qase.step(name, async () => {
+            // A fresh form each time: messages stay up until the next submit, so one left from the
+            // previous scenario would pass for this one's.
+            if (index > 0) await openSignUp();
             await signUpScreen.email.fill(email);
             await signUpScreen.password.fill(password);
             await signUpScreen.submit();
@@ -108,18 +115,9 @@ describe('Auth', () => {
   });
 
   describe('Sign in', () => {
-    it(qase(4, 'Sign in with valid credentials'), async () => {
-      await signIn();
-
-      await expectDisplayed(homeScreen);
-      await expectDisplayed(signInScreen, false);
-
-      await accountMenu.openSettings();
-      await settingsScreen.waitForLoaded();
-      // The label wraps the address in a localised sentence ("Signed in as ..."), so match the address only.
-      await expect(settingsScreen.accountEmail).toHaveText(
-        expect.stringContaining(users.registered.email),
-      );
+    beforeEach(async () => {
+      await resetApp();
+      await signInScreen.waitForLoaded();
     });
 
     it(qase(5, 'Sign in with wrong password'), async () => {
@@ -165,6 +163,7 @@ describe('Auth', () => {
 
   describe('Sign out', () => {
     beforeEach(async () => {
+      await resetApp();
       await signIn();
     });
 
@@ -174,7 +173,7 @@ describe('Auth', () => {
 
       // The session is gone for good, not just hidden: a cold start must not restore it.
       await restartApp();
-      await signInScreen.waitForDisplayed();
+      await signInScreen.waitForLoaded();
       await expectDisplayed(homeScreen, false);
     });
 

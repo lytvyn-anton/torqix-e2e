@@ -18,7 +18,7 @@ const savePasswordNotNow =
 const SAVE_PASSWORD_WAIT = 20_000;
 
 export async function signIn(credentials: Credentials = users.registered): Promise<void> {
-  await signInScreen.waitForDisplayed();
+  await signInScreen.waitForLoaded();
   await signInScreen.signIn(credentials.email, credentials.password);
   await homeScreen.waitForLoaded();
   if (driver.isIOS) await dismissSavePassword();

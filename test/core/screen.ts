@@ -1,8 +1,9 @@
-import { Component, type ComponentOptions, type RootId } from '#core/component';
+import { driver } from '@wdio/globals';
+import { Component, isOnScreen, type ComponentOptions, type RootId } from '#core/component';
 
 export interface ScreenOptions extends ComponentOptions {
   loading?: string | readonly string[];
-  /** How long the loading indicators may stay up. Defaults to the global `waitforTimeout`. */
+  /** How long the screen may take to open and load. Defaults to the global `waitforTimeout`. */
   loadingTimeout?: number;
 }
 
@@ -19,14 +20,30 @@ export abstract class Screen extends Component {
     this.loadingTimeout = loadingTimeout;
   }
 
+  /**
+   * Waits until the screen has opened and finished loading, both within one `loadingTimeout`.
+   * The first wait needs a positive sign (the root or a loading indicator): right after the tap that
+   * opens the screen neither is there yet, and "no indicator" alone would pass for "loaded".
+   */
   async waitForLoaded(): Promise<this> {
+    const timeout = this.loadingTimeout ?? driver.options.waitforTimeout ?? 0;
+    const deadline = Date.now() + timeout;
+    await driver.waitUntil(async () => (await this.isDisplayed()) || (await this.isLoading()), {
+      timeout,
+      timeoutMsg: `${this.toString()} did not open`,
+    });
+    // Root first: an indicator that appears between the two checks is then still seen.
+    await driver.waitUntil(async () => (await this.isDisplayed()) && !(await this.isLoading()), {
+      timeout: Math.max(deadline - Date.now(), 1),
+      timeoutMsg: `${this.toString()} is still loading`,
+    });
+    return this;
+  }
+
+  private async isLoading(): Promise<boolean> {
     for (const id of this.loadingIds) {
-      await this.element(id).waitForDisplayed({
-        reverse: true,
-        timeout: this.loadingTimeout,
-        timeoutMsg: `${this.toString()} is still loading`,
-      });
+      if (await isOnScreen(await this.element(id))) return true;
     }
-    return this.waitForDisplayed();
+    return false;
   }
 }
