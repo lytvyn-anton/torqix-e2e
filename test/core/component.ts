@@ -62,8 +62,20 @@ function overlapsWindow(
   );
 }
 
+/** The part of the window the iOS on-screen keyboard covers; undefined when it is not on screen. */
+async function iosKeyboardRect(): Promise<(Size & { x: number; y: number }) | undefined> {
+  const keyboard = await $('-ios class chain:**/XCUIElementTypeKeyboard');
+  if (!(await keyboard.isExisting())) return undefined;
+  // It can go between the two calls. With a hardware keyboard it exists below the window's edge.
+  const rect = await driver.getElementRect(keyboard.elementId).catch(() => undefined);
+  return rect && overlapsWindow(rect, await windowSize()) ? rect : undefined;
+}
+
 /** Swipes per direction before giving up on finding an element in a scroll container. */
 const MAX_SWIPES = 10;
+
+/** Distance from the container's left edge of the tap that closes the keyboard: inside its margin. */
+const KEYBOARD_DISMISS_INSET = 8;
 
 /** Times `type` types a value on iOS before it gives up on the field taking it. */
 const TYPE_ATTEMPTS = 3;
@@ -117,6 +129,7 @@ export abstract class Fragment {
     await container.waitForExist({
       timeoutMsg: `${this.toString()} has no scroll container to find ${id} in`,
     });
+    await this.dismissKeyboard(scrollable);
     for (const direction of ['down', 'up'] as const) {
       for (let swipe = 0; swipe < MAX_SWIPES; swipe++) {
         const moved = await scroll(container, direction);
@@ -124,6 +137,31 @@ export abstract class Fragment {
         if (!moved) break;
       }
     }
+  }
+
+  /**
+   * iOS: puts the on-screen keyboard away. It covers the lower half of the container, where a
+   * scroll gesture starts, so the swipe landed on the keys and nothing moved. The number pad has no
+   * Done key (`hideKeyboard` fails on it): tap the container's empty left margin, as a user would.
+   */
+  protected async dismissKeyboard(scrollable: Scrollable): Promise<void> {
+    if (!driver.isIOS) return;
+    const keyboard = await iosKeyboardRect();
+    if (!keyboard) return;
+    const container = await $(byScrollable(scrollable));
+    const { x, y, height } = await driver.getElementRect(container.elementId);
+    await driver
+      .action('pointer')
+      .move({
+        x: Math.round(x + KEYBOARD_DISMISS_INSET),
+        y: Math.round((y + Math.min(y + height, keyboard.y)) / 2),
+      })
+      .down()
+      .up()
+      .perform();
+    await driver.waitUntil(async () => !(await iosKeyboardRect()), {
+      timeoutMsg: `The keyboard stayed open over ${this.toString()}`,
+    });
   }
 
   protected async tap(id: string): Promise<void> {

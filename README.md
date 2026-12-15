@@ -162,6 +162,7 @@ On failure a screenshot and a screen recording are saved to `logs/artifacts/` (f
 - **iOS runs on simulators only.** `resetApp` empties the app's data container (`mobile: clearApp`), which XCUITest offers only on a simulator.
 - **iOS needs a code-signed simulator build.** Ad-hoc is enough (torqix `build-ios.yml` does it): without signing the app has no Keychain access, so signing in and signing up fail in the app itself.
 - **iOS shows its own "Save Password?" sheet after every sign-in.** A signed build gets it from AutoFill, and a simulator has no supported switch to turn it off, so `signIn` (`#flows/auth.flow`) taps "Not Now". The label is matched in English, the simulators' language.
+- **The iOS on-screen keyboard blocks scrolling.** A scroll gesture starts where the keyboard is, so `scrollTo` first closes it with a tap on the container's empty left margin (the number pad has no Done key). A local simulator that has seen a hardware keyboard hides the on-screen one, so this shows up in CI first.
 - **XCUITest drops typed characters now and then.** On iOS `type` reads the field back and types again (up to 3 times); a secure field is compared by length only.
 
 ## Finding locators

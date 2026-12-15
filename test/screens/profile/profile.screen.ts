@@ -57,6 +57,8 @@ class ProfileScreen extends Screen {
   /** Fills every field of the form; does not save. */
   async fill(profile: Profile): Promise<void> {
     await this.fillBody(profile);
+    // The number pad covers the options below; a half-covered one could take the tap as a digit.
+    await this.dismissKeyboard(true);
     await this.goal.select(profile.goal);
     await this.level.select(profile.level);
     await this.availableDaysPerWeek.select(profile.daysPerWeek);

@@ -39,6 +39,28 @@ function deviceLogTypes(): string[] {
   return driver.isIOS ? ['syslog', 'crashlog'] : ['logcat'];
 }
 
+/**
+ * Screen recording of one test. iOS: XCTest's own recorder, because XCUITest's
+ * `startRecordingScreen` needs ffmpeg on the host, which the macOS CI runner does not have.
+ */
+async function startRecording(): Promise<void> {
+  if (driver.isIOS) {
+    // codec 0 is H.264, which browsers play in the Allure report.
+    await driver.execute('mobile: startXCTestScreenRecording', { codec: 0 });
+  } else {
+    await driver.startRecordingScreen();
+  }
+}
+
+/** Stops the recording; returns the video as base64. */
+async function stopRecording(): Promise<string> {
+  if (!driver.isIOS) return driver.stopRecordingScreen();
+  const { payload } = await driver.execute<{ payload: string }, []>(
+    'mobile: stopXCTestScreenRecording',
+  );
+  return payload;
+}
+
 type LogEntry = { timestamp: number; level: string; message: string };
 
 /**
@@ -117,7 +139,7 @@ function iosCapabilities(): WebdriverIO.Capabilities {
     'appium:noReset': false,
     'appium:newCommandTimeout': 240,
     // The first session builds WebDriverAgent with xcodebuild, which takes minutes on a cold cache.
-    'appium:wdaLaunchTimeout': 240_000,
+    'appium:wdaLaunchTimeout': 360_000,
     // The iOS counterpart of logcatFilterSpecs above: unfiltered, XCTest's testmanagerd filled
     // Appium's 10,000-line buffer within one test, and even the app's own process logs ~4,000
     // system lines (RunningBoard, XCTest) per test. Keep React Native's log (JS errors, console)
@@ -194,20 +216,21 @@ export const config: WebdriverIO.Config = {
   beforeTest: async (test) => {
     // Links the test to its Qase case(s) in the Allure report.
     for (const id of test.title.match(qaseIdsPattern)?.[1]?.split(',') ?? []) await addTestId(id);
-    await browser.startRecordingScreen();
+    await startRecording();
     // `getLogs` returns only what came since its last call: drain it so a failure shows this test's lines.
     for (const type of deviceLogTypes()) await driver.getLogs(type).catch(() => []);
   },
 
   afterTest: async (test, _context, { passed, retries: attempt }) => {
-    const video = await browser.stopRecordingScreen();
+    const video = await stopRecording();
     if (passed && !keepAll) return;
     await mkdir(artifactsDir, { recursive: true });
     const name = fileName(passed, test, attempt.attempts);
     const screenshot = await browser.saveScreenshot(`${artifactsDir}/${name}.png`);
     const recording = Buffer.from(video, 'base64');
-    await writeFile(`${artifactsDir}/${name}.mp4`, recording);
+    await writeFile(`${artifactsDir}/${name}.${driver.isIOS ? 'mov' : 'mp4'}`, recording);
     await addAttachment('Screenshot', screenshot, 'image/png');
+    // Also for the .mov: same container family, and browsers refuse to play `video/quicktime`.
     await addAttachment('Screen recording', recording, 'video/mp4');
     const diagnostics = await deviceDiagnostics();
     await writeFile(`${artifactsDir}/${name}.device.txt`, diagnostics);
@@ -219,4 +242,7 @@ export const config: WebdriverIO.Config = {
   outputDir: './logs',
   waitforTimeout: 15_000,
   connectionRetryCount: 2,
+  // iOS: the first session also boots the simulator (112 s on a CI runner) and then builds
+  // WebDriverAgent. With the default 120 s the client gave up and started competing sessions.
+  connectionRetryTimeout: env.platform === 'ios' ? 600_000 : 120_000,
 };
