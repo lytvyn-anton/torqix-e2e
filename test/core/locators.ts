@@ -48,10 +48,14 @@ export async function testIdOf(element: WebdriverIO.Element): Promise<string> {
  * Where a radio or checkbox keeps its state. On Android `checked` is reliable for both; `selected`
  * is set on radios only, so `isSelected()` / `toBeSelected()` misread checkboxes.
  */
-export const checkedState = driver.isIOS
-  ? { attribute: 'value', on: '1' }
+export const checkedState: { attribute: string; on: string | RegExp } = driver.isIOS
+  ? // React Native's accessibility value on iOS: the role, then the state, as in "radio button,
+    // checked" or "radio button, unchecked" (the same for a checkbox).
+    { attribute: 'value', on: /(^|, )checked$/ }
   : { attribute: 'checked', on: 'true' };
 
 export async function isChecked(element: WebdriverIO.Element): Promise<boolean> {
-  return (await element.getAttribute(checkedState.attribute)) === checkedState.on;
+  const value = (await element.getAttribute(checkedState.attribute)) ?? '';
+  const { on } = checkedState;
+  return typeof on === 'string' ? value === on : on.test(value);
 }

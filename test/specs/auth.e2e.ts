@@ -38,7 +38,7 @@ describe('Auth', () => {
     it(qase(2, 'Sign up with an already registered email'), async () => {
       await signUpScreen.signUp(users.registered.email, signUpPassword);
 
-      await expect(signUpScreen.alreadyRegistered).toBeDisplayed();
+      await expectDisplayed(signUpScreen.alreadyRegistered);
       await expect(signUpScreen.confirmationNotice).not.toBeDisplayed();
     });
 

@@ -1,13 +1,25 @@
 import { TextField } from '#components/text-field';
+import { Component } from '#core/component';
 import { Screen } from '#core/screen';
 import { testIds } from '#core/test-ids';
 
 const ids = testIds.auth.signUp;
 const scrollable = testIds.auth.scroll;
 
+/**
+ * "An account with this email already exists" with a sign-in link: a plain container View, which
+ * XCUITest reports as not visible, so assert it with `expectDisplayed`, not `toBeDisplayed()`.
+ */
+class AlreadyRegisteredNotice extends Component {
+  constructor() {
+    super(ids.alreadyRegistered, { scrollable });
+  }
+}
+
 class SignUpScreen extends Screen {
   readonly email = new TextField(ids.email, { scrollable });
   readonly password = new TextField(ids.password, { scrollable });
+  readonly alreadyRegistered = new AlreadyRegisteredNotice();
 
   constructor() {
     super(ids.screen, { scrollable });
@@ -15,10 +27,6 @@ class SignUpScreen extends Screen {
 
   get error(): ChainablePromiseElement {
     return this.element(ids.error);
-  }
-
-  get alreadyRegistered(): ChainablePromiseElement {
-    return this.element(ids.alreadyRegistered);
   }
 
   get confirmationNotice(): ChainablePromiseElement {

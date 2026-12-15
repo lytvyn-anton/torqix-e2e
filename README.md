@@ -6,7 +6,7 @@ Black-box end-to-end tests for the Torqix mobile app, built with Appium, Webdriv
 
 ## Status
 
-The full testID registry and a screen-object layer for every feature are in place. The smoke spec, the Auth suite (Qase cases 2-6, 10, 11) and the Profile suite (Qase 12, 13) exist; further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver, iOS through the XCUITest driver on a simulator (`PLATFORM=ios`); the same specs run on both, locally and in CI. iOS is not verified end to end yet (see Known gaps).
+The full testID registry and a screen-object layer for every feature are in place. The smoke spec, the Auth suite (Qase cases 2-6, 10, 11) and the Profile suite (Qase 12, 13) exist; further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver, iOS through the XCUITest driver on a simulator (`PLATFORM=ios`); the same specs run on both, locally and in CI. The whole suite passes on both.
 
 ## Prerequisites
 
@@ -160,7 +160,9 @@ On failure a screenshot and a screen recording are saved to `logs/artifacts/` (f
 - **Profile save failure (Qase 14) and the empty states (Qase 15, 32, 42, 47, 51) are not automated.** The test account keeps its programs, journals and profile; empty states need a second, empty account, and the save failure needs the network cut mid-test.
 - **The shared account's profile alternates between two fixtures.** Profile tests save whichever of the two in `#data/profiles` is not stored, so every save is a real change.
 - **iOS runs on simulators only.** `resetApp` empties the app's data container (`mobile: clearApp`), which XCUITest offers only on a simulator.
-- **iOS is not verified end to end yet.** The iOS simulator build must be code-signed (ad-hoc is enough): without signing it has no Keychain access, so signing in and signing up fail in the app itself. Until then only the tests that never reach the Keychain (Qase 3, 5, 6) pass on iOS; scrolling (Profile) and the remaining platform-specific reads are still unverified there.
+- **iOS needs a code-signed simulator build.** Ad-hoc is enough (torqix `build-ios.yml` does it): without signing the app has no Keychain access, so signing in and signing up fail in the app itself.
+- **iOS shows its own "Save Password?" sheet after every sign-in.** A signed build gets it from AutoFill, and a simulator has no supported switch to turn it off, so `signIn` (`#flows/auth.flow`) taps "Not Now". The label is matched in English, the simulators' language.
+- **XCUITest drops typed characters now and then.** On iOS `type` reads the field back and types again (up to 3 times); a secure field is compared by length only.
 
 ## Finding locators
 
