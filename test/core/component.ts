@@ -65,6 +65,22 @@ function overlapsWindow(
 /** Swipes per direction before giving up on finding an element in a scroll container. */
 const MAX_SWIPES = 10;
 
+/** Times `type` types a value on iOS before it gives up on the field taking it. */
+const TYPE_ATTEMPTS = 3;
+
+/**
+ * Whether an iOS text field holds `expected`. A secure field reports one bullet per character, so
+ * only its length can be compared. An empty field reports its placeholder, so empty is not checked.
+ */
+async function holds(field: WebdriverIO.Element, expected: string): Promise<boolean> {
+  if (expected === '') return true;
+  const actual = (await field.getAttribute('value')) ?? '';
+  if ((await field.getTagName()) === 'XCUIElementTypeSecureTextField') {
+    return actual.length === expected.length;
+  }
+  return actual === expected;
+}
+
 export interface ComponentOptions {
   scrollable?: Scrollable;
 }
@@ -133,15 +149,28 @@ export abstract class Fragment {
 
   protected async type(id: string, value: string): Promise<void> {
     const field = await this.reveal(id);
-    if (driver.isIOS) {
-      // Focus first and wait for the keyboard: typed straight into an unfocused field, the
-      // second character was lost while the keyboard came up ("anton" arrived as "aton").
+    if (!driver.isIOS) {
+      await field.setValue(value);
+      return;
+    }
+    // XCUITest drops characters now and then, even into a focused field with the keyboard up
+    // ("anton" arrived as "aton", "anlitvin" for "antonlitvin"), so a wrong email or password
+    // reached the backend. Read the field back and type again (setValue clears it first).
+    for (let attempt = 1; ; attempt++) {
       await field.click();
       await driver.waitUntil(() => driver.isKeyboardShown(), {
         timeoutMsg: `No keyboard for ${id} in ${this.toString()}`,
       });
+      await field.setValue(value);
+      if (await holds(field, value)) return;
+      if (attempt === TYPE_ATTEMPTS) {
+        // Lengths only: the value may be a password or the test account's email.
+        throw new Error(
+          `${id} in ${this.toString()} did not take the typed text after ${TYPE_ATTEMPTS} attempts ` +
+            `(${value.length} characters typed, ${(await field.getAttribute('value'))?.length ?? 0} in the field)`,
+        );
+      }
     }
-    await field.setValue(value);
   }
 
   protected async textOf(id: string): Promise<string> {
