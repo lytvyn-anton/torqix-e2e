@@ -126,7 +126,8 @@ jobs:
   e2e:
     needs: resolve
     runs-on: ${{ needs.resolve.outputs.platform == 'ios' && 'macos-26' || 'ubuntu-latest' }}
-    # iOS also builds WebDriverAgent with xcodebuild before the first test.
+    # iOS is slower: the simulator boots for minutes, and without the prebuilt WebDriverAgent the
+    # first session also builds it with xcodebuild.
     timeout-minutes: ${{ needs.resolve.outputs.platform == 'ios' && 60 || 45 }}
     environment: e2e-staging
     env:
@@ -204,8 +205,23 @@ jobs:
             adb shell getprop ro.build.version.release
             if [ "$SUITE" = all ]; then npm test; else npm test -- --suite "$SUITE"; fi
 
-      # Appium boots the simulator (IOS_DEVICE_NAME, default iPhone 17, on the newest runtime) and
-      # builds WebDriverAgent; listing them first makes a missing device or runtime obvious.
+      # Building WebDriverAgent took about 10 min on the runner. The driver's own script downloads the
+      # release build of exactly the version it has installed, so there is nothing to cache or to
+      # update by hand. If the download fails, the first session builds it as before.
+      - name: Download the prebuilt WebDriverAgent
+        if: env.PLATFORM == 'ios'
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          npx appium driver run xcuitest download-wda -- --kind=sim --platform=iOS --outdir="$RUNNER_TEMP/wda"
+          wda="$RUNNER_TEMP/wda/WebDriverAgentRunner-Runner.app"
+          test -f "$wda/Info.plist"
+          echo "IOS_PREBUILT_WDA_PATH=$wda" >> "$GITHUB_ENV"
+
+      # Appium boots the simulator (IOS_DEVICE_NAME, default iPhone 17, on the newest runtime);
+      # listing them first makes a missing device or runtime obvious. Do not boot it in a step of its
+      # own: Appium restarts a simulator that is booted without its window.
       - name: Run the suite on the iOS simulator
         if: env.PLATFORM == 'ios'
         env:
