@@ -54,7 +54,14 @@ To run on iOS, point `APP_PATH` at a simulator `.app` (the folder, or a `.zip` o
 PLATFORM=ios npm test -- --suite smoke
 ```
 
-`IOS_DEVICE_NAME` picks the simulator (default `iPhone 17`) and `IOS_PLATFORM_VERSION` its iOS version (default: the newest installed runtime). Appium boots the simulator itself. The first session builds WebDriverAgent, which takes a few minutes. As with Android, a debug build that loads its JavaScript from Metro shows a red error screen instead of the app.
+`IOS_DEVICE_NAME` picks the simulator (default `iPhone 17`) and `IOS_PLATFORM_VERSION` its iOS version (default: the newest installed runtime). Appium boots the simulator itself. The first session builds WebDriverAgent, which can take a few minutes. To skip the build, download the one that matches the installed driver and set `IOS_PREBUILT_WDA_PATH` to its `.app` (download it again after a driver update):
+
+```bash
+npx appium driver run xcuitest download-wda -- --kind=sim --platform=iOS --outdir="$HOME/wda-sim"
+export IOS_PREBUILT_WDA_PATH="$HOME/wda-sim/WebDriverAgentRunner-Runner.app"
+```
+
+As with Android, a debug build that loads its JavaScript from Metro shows a red error screen instead of the app.
 
 Suites are defined once, in `suites` of `wdio.conf.ts`. Adding one means adding its name to the `suite` choice in `.github/workflows/e2e.yml` too; `npm run check` fails when the two lists differ.
 
@@ -69,7 +76,9 @@ The WebdriverIO Appium service starts and stops a local Appium server for the ru
 - **From the app repo:** running `build-android.yml` or `build-ios.yml` there with `run_e2e` on builds the app and sends a `repository_dispatch` (`app-build-ready`, payload `{run_id, sha, platform}`, IDs only). This workflow then tests exactly that build, suite `all`. GitHub runs `repository_dispatch` workflows from the default branch only, so changes to `e2e.yml` take effect after they are merged.
 - **By hand** (Actions tab): inputs `platform` (`android`, `ios`) and `suite` (`all` by default, `smoke`, `auth`, `profile`). It takes the latest successful `build-<platform>.yml` run on the app repo's `main`, and finds its `torqix-<platform>-preview-*` artifact (the APK, or the zipped simulator `.app`) by listing the run's artifacts. If the artifact has expired, the run fails and asks for a new build in `torqix`.
 
-The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / <platform>` (success or failure, also when the run is cancelled or cannot get a build) on the built commit in `torqix`, linking back to the run. Both platforms use the same test account, so runs never overlap: a new run waits for the one in progress. GitHub keeps only one waiting run, so a third run cancels the one that was waiting (it reports failure on its commit).
+The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / <platform>` (success or failure, also when the run is cancelled or cannot get a build) on the built commit in `torqix`, linking back to the run. Each platform has its own test account, so an Android and an iOS run can overlap, but runs on the same platform do not: a new run waits for the one in progress. GitHub keeps only one waiting run, so a third run on the same platform cancels the one that was waiting (it reports failure on its commit).
+
+The iOS job downloads the prebuilt WebDriverAgent that matches the installed XCUITest driver, instead of building it. If the download fails, the first session builds it, which adds about 10 minutes. Before the first test the job waits, for up to 3 minutes, until the load of the freshly booted simulator drops (`#core/host`); the job log says how long it waited.
 
 Secrets live in the `e2e-staging` environment (only `main` can use it): `E2E_ANDROID_USER_EMAIL`, `E2E_IOS_USER_EMAIL` and `E2E_USER_PASSWORD` (a test account per platform, same password), `TORQIX_ARTIFACTS_TOKEN` (fine-grained token, `Actions: read` on the app repo), `TORQIX_STATUS_TOKEN` (fine-grained token, `Commit statuses: write` on the app repo only; used only by the last job) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
 

@@ -96,6 +96,8 @@ export const env = {
     get platformVersion(): string {
       return optional('IOS_PLATFORM_VERSION') ?? newestIosRuntime();
     },
+    /** A prebuilt WebDriverAgent simulator `.app`. Unset: the driver builds it with xcodebuild. */
+    prebuiltWdaPath: optional('IOS_PREBUILT_WDA_PATH'),
   },
   ci: process.env.CI === 'true',
   required,

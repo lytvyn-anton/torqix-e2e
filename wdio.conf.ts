@@ -2,6 +2,7 @@ import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { addAttachment, addTestId } from '@wdio/allure-reporter';
 import qaseModule, { afterRunHook, beforeRunHook } from 'wdio-qase-reporter';
 import { env } from '#config/env';
+import { waitForQuietHost } from '#core/host';
 import { appId } from '#flows/app.flow';
 
 process.env.QASE_TESTOPS_API_TOKEN ??= process.env.QASE_API_TOKEN;
@@ -138,7 +139,15 @@ function iosCapabilities(): WebdriverIO.Capabilities {
     'appium:bundleId': env.ios.bundleId,
     'appium:noReset': false,
     'appium:newCommandTimeout': 240,
-    // The first session builds WebDriverAgent with xcodebuild, which takes minutes on a cold cache.
+    // A CI runner needs longer than the default 120 s for the first boot. When it ran out, the
+    // session failed and the next one started over.
+    'appium:simulatorStartupTimeout': 300_000,
+    // A prebuilt WebDriverAgent (CI downloads one) is only installed. Without it the first session
+    // builds it with xcodebuild, which takes minutes on a cold cache.
+    ...(env.ios.prebuiltWdaPath && {
+      'appium:usePreinstalledWDA': true,
+      'appium:prebuiltWDAPath': env.ios.prebuiltWdaPath,
+    }),
     'appium:wdaLaunchTimeout': 360_000,
     // The iOS counterpart of logcatFilterSpecs above: unfiltered, XCTest's testmanagerd filled
     // Appium's 10,000-line buffer within one test, and even the app's own process logs ~4,000
@@ -211,6 +220,8 @@ export const config: WebdriverIO.Config = {
     // running animation never do, so each tap cost 10 s and one scroll gesture minutes.
     // Every wait in this suite is on a condition, so the idle wait is not needed.
     if (driver.isAndroid) await driver.updateSettings({ waitForIdleTimeout: 0 });
+    // Only the run's first session boots the simulator ("0-0" is the first worker).
+    if (env.ci && driver.isIOS && process.env.WDIO_WORKER_ID === '0-0') await waitForQuietHost();
   },
 
   beforeTest: async (test) => {
@@ -242,7 +253,8 @@ export const config: WebdriverIO.Config = {
   outputDir: './logs',
   waitforTimeout: 15_000,
   connectionRetryCount: 2,
-  // iOS: the first session also boots the simulator (112 s on a CI runner) and then builds
-  // WebDriverAgent. With the default 120 s the client gave up and started competing sessions.
+  // iOS: the first session also boots the simulator (112 s or more on a CI runner) and, without a
+  // prebuilt one, builds WebDriverAgent. With the default 120 s the client gave up and started
+  // competing sessions.
   connectionRetryTimeout: env.platform === 'ios' ? 600_000 : 120_000,
 };
