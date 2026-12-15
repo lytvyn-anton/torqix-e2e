@@ -7,7 +7,11 @@ import { parse } from 'yaml';
 const workflowFile = '.github/workflows/e2e.yml';
 const configFile = 'wdio.conf.ts';
 
-// wdio.conf.ts reads APP_PATH while it is loaded; any existing file will do, nothing is opened.
+// wdio.conf.ts builds its capabilities while it is loaded. Suites do not depend on the platform, so
+// load it as Android: that only checks that APP_PATH exists (any file will do, nothing is opened).
+// As iOS it would read the build's Info.plist, and the E2E job sets PLATFORM=ios before the build
+// is downloaded.
+process.env.PLATFORM = 'android';
 process.env.APP_PATH = process.execPath;
 
 const workflow = parse(await readFile(workflowFile, 'utf8')) as {
