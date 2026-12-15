@@ -4,6 +4,7 @@ import { addAttachment, addTestId } from '@wdio/allure-reporter';
 import qaseModule, { afterRunHook, beforeRunHook } from 'wdio-qase-reporter';
 import { env } from '#config/env';
 import { waitForQuietHost } from '#core/host';
+import { logSpecFile, SessionErrorReporter, specFilesLog } from '#core/spec-files';
 import { appId } from '#flows/app.flow';
 
 process.env.QASE_TESTOPS_API_TOKEN ??= process.env.QASE_API_TOKEN;
@@ -192,6 +193,7 @@ export const config: WebdriverIO.Config = {
 
   reporters: [
     'spec',
+    [SessionErrorReporter, {}],
     [
       QaseReporter,
       { disableWebdriverStepsReporting: true, disableWebdriverScreenshotsReporting: false },
@@ -212,7 +214,12 @@ export const config: WebdriverIO.Config = {
   onPrepare: async () => {
     await mkdir('./logs', { recursive: true });
     await rm(allureResultsDir, { recursive: true, force: true });
+    await rm(specFilesLog, { force: true });
     return beforeRunHook();
+  },
+  // Runs in the launcher, so it also sees a spec file whose worker crashed.
+  onWorkerEnd: (cid, exitCode, specs) => {
+    logSpecFile({ cid, exitCode, specs });
   },
   onComplete: () => afterRunHook(),
 
