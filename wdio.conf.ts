@@ -1,4 +1,5 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { loadavg } from 'node:os';
 import { addAttachment, addTestId } from '@wdio/allure-reporter';
 import qaseModule, { afterRunHook, beforeRunHook } from 'wdio-qase-reporter';
 import { env } from '#config/env';
@@ -220,8 +221,12 @@ export const config: WebdriverIO.Config = {
     // running animation never do, so each tap cost 10 s and one scroll gesture minutes.
     // Every wait in this suite is on a condition, so the idle wait is not needed.
     if (driver.isAndroid) await driver.updateSettings({ waitForIdleTimeout: 0 });
+    // WebDriverAgent focuses a field by itself, but by default types without waiting for the keyboard.
+    if (driver.isIOS) await driver.updateSettings({ keyboardWaitTimeout: 5 });
     // Only the run's first session boots the simulator ("0-0" is the first worker).
     if (env.ci && driver.isIOS && process.env.WDIO_WORKER_ID === '0-0') await waitForQuietHost();
+    if (env.ci && driver.isIOS)
+      console.log(`Host load at the first test: ${loadavg()[0]?.toFixed(1)}`);
   },
 
   beforeTest: async (test) => {

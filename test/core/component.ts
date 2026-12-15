@@ -193,12 +193,9 @@ export abstract class Fragment {
     }
     // XCUITest drops characters now and then, even into a focused field with the keyboard up
     // ("anton" arrived as "aton", "anlitvin" for "antonlitvin"), so a wrong email or password
-    // reached the backend. Read the field back and type again (setValue clears it first).
+    // reached the backend. A busy simulator can also lose the tap that focuses the field. Read the
+    // field back and type again: setValue focuses the field if needed and clears it first.
     for (let attempt = 1; ; attempt++) {
-      await field.click();
-      await driver.waitUntil(() => driver.isKeyboardShown(), {
-        timeoutMsg: `No keyboard for ${id} in ${this.toString()}`,
-      });
       await field.setValue(value);
       if (await holds(field, value)) return;
       if (attempt === TYPE_ATTEMPTS) {
