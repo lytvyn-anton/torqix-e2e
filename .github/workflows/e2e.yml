@@ -140,6 +140,7 @@ jobs:
       failed: ${{ steps.counts.outputs.failed }}
       flaky: ${{ steps.counts.outputs.flaky }}
       broken_files: ${{ steps.counts.outputs.broken_files }}
+      not_run: ${{ steps.counts.outputs.not_run }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -306,12 +307,14 @@ jobs:
           FAILED: ${{ needs.e2e.outputs.failed }}
           FLAKY: ${{ needs.e2e.outputs.flaky }}
           BROKEN_FILES: ${{ needs.e2e.outputs.broken_files }}
+          NOT_RUN: ${{ needs.e2e.outputs.not_run }}
           EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
           counts=""
           if [ -n "$PASSED" ]; then counts="$PASSED passed, $FAILED failed"; fi
           if [ "${FLAKY:-0}" != 0 ]; then counts="$counts ($FLAKY flaky)"; fi
+          if [ "${NOT_RUN:-0}" != 0 ]; then counts="$counts, $NOT_RUN did not run"; fi
           if [ "${BROKEN_FILES:-0}" != 0 ]; then counts="$counts, $BROKEN_FILES spec file(s) broken"; fi
           case "$E2E_RESULT" in
             success) state=success; text="Passed"; icon="✅" ;;

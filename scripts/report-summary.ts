@@ -4,10 +4,11 @@
 //   node scripts/report-summary.ts [results-dir]    (default logs/allure-results)
 //
 // Also reads spec-files.ndjson next to the results dir (written by test/core/spec-files.ts), to show
-// spec files that failed outside their tests: Allure has no result for a test that never started.
+// spec files that failed outside their tests and tests that did not run: Allure has no result for a
+// test that never started.
 //
 // Writes Markdown to $GITHUB_STEP_SUMMARY (stdout when unset) and passed/failed/flaky/skipped/total
-// and broken_files to $GITHUB_OUTPUT when set.
+// and broken_files/not_run to $GITHUB_OUTPUT when set.
 //
 // This repository and its job summaries are public. Only test names, suite names, counts, timings
 // and the first line of each failure message leave this script, and that line is cleaned:
@@ -48,6 +49,14 @@ interface BrokenFile {
   finished: number;
 }
 
+interface SpecFile {
+  cid: string;
+  exitCode?: number;
+  specs?: string[];
+  planned?: string[];
+  error?: string;
+}
+
 const resultsDir = process.argv[2] ?? 'logs/allure-results';
 const qaseCaseUrl = 'https://app.qase.io/case/TQX-';
 const qaseIdsPattern = /\s*\(Qase ID: ([\d,]+)\)$/;
@@ -66,14 +75,29 @@ async function readResults(dir: string): Promise<AllureResult[]> {
   );
 }
 
-async function readBrokenFiles(dir: string, tests: Test[]): Promise<BrokenFile[]> {
+async function readSpecFiles(dir: string): Promise<SpecFile[]> {
   const text = await readFile(join(dirname(dir), 'spec-files.ndjson'), 'utf8').catch(() => '');
-  const files = new Map<string, { exitCode?: number; specs?: string[]; error?: string }>();
+  const files = new Map<string, SpecFile>();
   for (const line of text.split('\n').filter(Boolean)) {
-    const { cid, ...entry } = JSON.parse(line) as { cid: string };
-    files.set(cid, { ...files.get(cid), ...entry });
+    const entry = JSON.parse(line) as SpecFile;
+    files.set(entry.cid, { ...files.get(entry.cid), ...entry });
   }
-  return [...files].flatMap(([cid, { exitCode, specs = [], error }]) => {
+  return [...files.values()];
+}
+
+/** Tests that were to run but have no result: Mocha drops the rest of a suite after a failed hook. */
+function findNotRun(files: SpecFile[], results: AllureResult[]): string[] {
+  // `fullName` is `<spec file>#<suites and title joined with dots>`.
+  const ran = new Set(
+    results.map((r) => `${label(r, 'thread')} ${r.fullName?.replace(/^[^#]*#/, '')}`),
+  );
+  return files.flatMap(({ cid, planned = [] }) =>
+    planned.filter((test) => !ran.has(`${cid} ${test}`)),
+  );
+}
+
+function findBrokenFiles(files: SpecFile[], tests: Test[]): BrokenFile[] {
+  return files.flatMap(({ cid, exitCode, specs = [], error }) => {
     // The Allure reporter puts the worker's cid in the `thread` label.
     const own = tests.filter((test) => label(test.final, 'thread') === cid);
     if (!exitCode || count(own, 'failed')) return [];
@@ -185,8 +209,8 @@ function count(tests: Test[], outcome: Test['outcome']): number {
   return tests.filter((test) => test.outcome === outcome).length;
 }
 
-function qaseLinks(test: Test): string {
-  return test.qaseIds.map((id) => `<a href="${qaseCaseUrl}${id}">TQX-${id}</a>`).join(' ');
+function qaseLinks({ qaseIds }: { qaseIds: string[] }): string {
+  return qaseIds.map((id) => `<a href="${qaseCaseUrl}${id}">TQX-${id}</a>`).join(' ');
 }
 
 /** A 20-cell bar: green passed, yellow flaky, red failed, white skipped. */
@@ -231,7 +255,27 @@ function renderBrokenFiles(files: BrokenFile[]): string[] {
   return lines;
 }
 
-function render(tests: Test[], results: AllureResult[], brokenFiles: BrokenFile[]): string {
+function renderNotRun(notRun: string[]): string[] {
+  if (!notRun.length) return [];
+  return [
+    `### 🚫 Did not run (${notRun.length})`,
+    '',
+    'An earlier failure stopped these tests before they started.',
+    '',
+    ...notRun.map((test) => {
+      const qaseIds = test.match(qaseIdsPattern)?.[1]?.split(',') ?? [];
+      return `- ${html(test.replace(qaseIdsPattern, ''))} ${qaseLinks({ qaseIds })}`;
+    }),
+    '',
+  ];
+}
+
+function render(
+  tests: Test[],
+  results: AllureResult[],
+  brokenFiles: BrokenFile[],
+  notRun: string[],
+): string {
   const platform = process.env.PLATFORM ?? 'android';
   const suite = process.env.SUITE ?? 'all';
   const runId = process.env.GITHUB_RUN_ID;
@@ -244,6 +288,7 @@ function render(tests: Test[], results: AllureResult[], brokenFiles: BrokenFile[
       '> ⚠️ No test results: the run stopped before any test finished. See the job log.',
       '',
       ...renderBrokenFiles(brokenFiles),
+      ...renderNotRun(notRun),
     );
     return lines.join('\n');
   }
@@ -257,7 +302,8 @@ function render(tests: Test[], results: AllureResult[], brokenFiles: BrokenFile[
   lines.push(
     `${failed || brokenFiles.length ? '❌' : '✅'} **${tests.length} tests** &nbsp;·&nbsp; ✅ ${count(tests, 'passed')} passed` +
       ` &nbsp;·&nbsp; ❌ ${failed} failed &nbsp;·&nbsp; 🔁 ${flaky} flaky` +
-      ` &nbsp;·&nbsp; ⏭️ ${count(tests, 'skipped')} skipped &nbsp;·&nbsp; ⏱️ ${duration(wall)}`,
+      ` &nbsp;·&nbsp; ⏭️ ${count(tests, 'skipped')} skipped &nbsp;·&nbsp; 🚫 ${notRun.length} did not run` +
+      ` &nbsp;·&nbsp; ⏱️ ${duration(wall)}`,
     '',
     bar(tests),
     '',
@@ -300,6 +346,8 @@ function render(tests: Test[], results: AllureResult[], brokenFiles: BrokenFile[
     }
   }
 
+  lines.push(...renderNotRun(notRun));
+
   const flakyTests = tests.filter((test) => test.outcome === 'flaky');
   if (flakyTests.length) {
     lines.push(`### 🔁 Flaky: passed on a retry (${flakyTests.length})`, '');
@@ -340,8 +388,10 @@ function render(tests: Test[], results: AllureResult[], brokenFiles: BrokenFile[
 
 const results = await readResults(resultsDir);
 const tests = toTests(results);
-const brokenFiles = await readBrokenFiles(resultsDir, tests);
-const markdown = render(tests, results, brokenFiles);
+const specFiles = await readSpecFiles(resultsDir);
+const brokenFiles = findBrokenFiles(specFiles, tests);
+const notRun = findNotRun(specFiles, results);
+const markdown = render(tests, results, brokenFiles, notRun);
 
 if (process.env.GITHUB_STEP_SUMMARY)
   await appendFile(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`);
@@ -355,6 +405,7 @@ if (process.env.GITHUB_OUTPUT && (tests.length || brokenFiles.length)) {
     flaky: count(tests, 'flaky'),
     skipped: count(tests, 'skipped'),
     broken_files: brokenFiles.length,
+    not_run: notRun.length,
   };
   await appendFile(
     process.env.GITHUB_OUTPUT,

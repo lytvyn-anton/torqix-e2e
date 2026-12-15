@@ -4,7 +4,7 @@ import { addAttachment, addTestId } from '@wdio/allure-reporter';
 import qaseModule, { afterRunHook, beforeRunHook } from 'wdio-qase-reporter';
 import { env } from '#config/env';
 import { waitForQuietHost } from '#core/host';
-import { logSpecFile, SessionErrorReporter, specFilesLog } from '#core/spec-files';
+import { logPlannedTests, logSpecFile, SessionErrorReporter, specFilesLog } from '#core/spec-files';
 import { appId } from '#flows/app.flow';
 
 process.env.QASE_TESTOPS_API_TOKEN ??= process.env.QASE_API_TOKEN;
@@ -19,8 +19,8 @@ const artifactsDir = './logs/artifacts';
 const allureResultsDir = './logs/allure-results';
 // Keep screenshots and screen recordings for passing tests too (CI input `debug_artifacts`).
 const keepAll = process.env.DEBUG_ARTIFACTS === 'true';
-// A failed test runs again up to this many times (beforeEach hooks included); one that passes on a
-// retry is reported as flaky. Default: 1 in CI, 0 locally.
+// A failed test runs again up to this many times, together with its beforeEach hooks; one that passes
+// on a retry is reported as flaky. Mocha does not retry a failed hook: it drops the rest of the suite. Default: 1 in CI, 0 locally.
 const retries = Number(process.env.E2E_RETRIES ?? (env.ci ? 1 : 0));
 // `qase(12, 'Title')` turns a title into `Title (Qase ID: 12)`.
 const qaseIdsPattern = /\(Qase ID: ([\d,]+)\)$/;
@@ -68,7 +68,7 @@ type LogEntry = { timestamp: number; level: string; message: string };
 
 /**
  * What the device itself says about a failed test: whether the app was still on screen, and the
- * device logs since the test started. A test that waits for something the app never shows can't
+ * device logs since they were last read (when the last test started). A test that waits for something the app never shows can't
  * tell a slow backend from a crashed app without this.
  */
 async function deviceDiagnostics(): Promise<string> {
@@ -82,12 +82,22 @@ async function deviceDiagnostics(): Promise<string> {
   ];
   for (const type of deviceLogTypes()) {
     const entries = (await driver.getLogs(type).catch(() => [])) as LogEntry[];
-    report.push('', `${type} since the test started (${entries.length} lines):`);
+    report.push('', `${type} since the last test started (${entries.length} lines):`);
     for (const { timestamp, level, message } of entries) {
       report.push(`${new Date(timestamp).toISOString()} ${level} ${message}`);
     }
   }
   return report.join('\n');
+}
+
+/** Saves what the device shows and says right now, to the artifacts folder and the Allure report. */
+async function captureState(name: string): Promise<void> {
+  await mkdir(artifactsDir, { recursive: true });
+  const screenshot = await browser.saveScreenshot(`${artifactsDir}/${name}.png`);
+  await addAttachment('Screenshot', screenshot, 'image/png');
+  const diagnostics = await deviceDiagnostics();
+  await writeFile(`${artifactsDir}/${name}.device.txt`, diagnostics);
+  await addAttachment('App state and device logs', diagnostics, 'text/plain');
 }
 
 function fileName(
@@ -236,7 +246,17 @@ export const config: WebdriverIO.Config = {
       console.log(`Host load at the first test: ${loadavg()[0]?.toFixed(1)}`);
   },
 
-  beforeTest: async (test) => {
+  beforeHook: (_test, context: Mocha.Context) => {
+    logPlannedTests(context);
+  },
+
+  // A failed hook has no afterTest, so without this it would leave no trace of what the app did.
+  afterHook: async (test, _context, { passed }) => {
+    if (!passed) await captureState(fileName(false, test, 0));
+  },
+
+  beforeTest: async (test, context: Mocha.Context) => {
+    logPlannedTests(context);
     // Links the test to its Qase case(s) in the Allure report.
     for (const id of test.title.match(qaseIdsPattern)?.[1]?.split(',') ?? []) await addTestId(id);
     await startRecording();
@@ -249,15 +269,11 @@ export const config: WebdriverIO.Config = {
     if (passed && !keepAll) return;
     await mkdir(artifactsDir, { recursive: true });
     const name = fileName(passed, test, attempt.attempts);
-    const screenshot = await browser.saveScreenshot(`${artifactsDir}/${name}.png`);
     const recording = Buffer.from(video, 'base64');
     await writeFile(`${artifactsDir}/${name}.${driver.isIOS ? 'mov' : 'mp4'}`, recording);
-    await addAttachment('Screenshot', screenshot, 'image/png');
     // Also for the .mov: same container family, and browsers refuse to play `video/quicktime`.
     await addAttachment('Screen recording', recording, 'video/mp4');
-    const diagnostics = await deviceDiagnostics();
-    await writeFile(`${artifactsDir}/${name}.device.txt`, diagnostics);
-    await addAttachment('App state and device logs', diagnostics, 'text/plain');
+    await captureState(name);
   },
 
   // Quieter in CI: the run's console log is public, and info level echoes every command's arguments.
