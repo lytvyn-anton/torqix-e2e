@@ -31,12 +31,12 @@ on:
 
 permissions: {}
 
-# One run at a time, whatever the platform: both platforms sign in with the same e2e account, and
-# the Profile tests overwrite its stored profile, so parallel runs would race. A new run waits for
-# the running one instead of cancelling it. GitHub keeps only one waiting run per group: a third
-# run cancels the one that was waiting (it reports "failure" (cancelled) on its commit).
+# One run at a time per platform: each platform has its own e2e account, and the Profile tests
+# overwrite its stored profile, so two runs on one platform would race. A new run waits for the
+# running one instead of cancelling it. GitHub keeps only one waiting run per group: a third run
+# cancels the one that was waiting (it reports "failure" (cancelled) on its commit).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform || github.event.client_payload.platform }}
   cancel-in-progress: false
 
 jobs:
@@ -188,7 +188,7 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         if: env.PLATFORM == 'android'
         env:
-          E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
+          E2E_ANDROID_USER_EMAIL: ${{ secrets.E2E_ANDROID_USER_EMAIL }}
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
           DEBUG_ARTIFACTS: ${{ inputs.debug_artifacts }}
         with:
@@ -209,7 +209,7 @@ jobs:
       - name: Run the suite on the iOS simulator
         if: env.PLATFORM == 'ios'
         env:
-          E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
+          E2E_IOS_USER_EMAIL: ${{ secrets.E2E_IOS_USER_EMAIL }}
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
           DEBUG_ARTIFACTS: ${{ inputs.debug_artifacts }}
         run: |
@@ -225,7 +225,8 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           # Only so the script can redact them.
-          E2E_USER_EMAIL: ${{ secrets.E2E_USER_EMAIL }}
+          E2E_ANDROID_USER_EMAIL: ${{ secrets.E2E_ANDROID_USER_EMAIL }}
+          E2E_IOS_USER_EMAIL: ${{ secrets.E2E_IOS_USER_EMAIL }}
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
         run: node scripts/report-summary.ts
 

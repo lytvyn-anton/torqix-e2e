@@ -25,7 +25,7 @@ npx appium driver install uiautomator2
 cp .env.example .env   # then set APP_PATH and the test account
 ```
 
-`APP_PATH` points at the `.apk`, as an absolute path or relative to the repository root. Keep the file outside the repository; `*.apk` is git-ignored. `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` are a dedicated test account; they are read only when a test signs in.
+`APP_PATH` points at the `.apk`, as an absolute path or relative to the repository root. Keep the file outside the repository; `*.apk` is git-ignored. `E2E_ANDROID_USER_EMAIL` and `E2E_IOS_USER_EMAIL` are dedicated test accounts, one per platform, and `E2E_USER_PASSWORD` is their common password; they are read only when a test signs in.
 
 The XCUITest driver comes with `npm install`.
 
@@ -71,7 +71,7 @@ The WebdriverIO Appium service starts and stops a local Appium server for the ru
 
 The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / <platform>` (success or failure, also when the run is cancelled or cannot get a build) on the built commit in `torqix`, linking back to the run. Both platforms use the same test account, so runs never overlap: a new run waits for the one in progress. GitHub keeps only one waiting run, so a third run cancels the one that was waiting (it reports failure on its commit).
 
-Secrets live in the `e2e-staging` environment (only `main` can use it): `E2E_USER_EMAIL` and `E2E_USER_PASSWORD` (the test account, both platforms), `TORQIX_ARTIFACTS_TOKEN` (fine-grained token, `Actions: read` on the app repo), `TORQIX_STATUS_TOKEN` (fine-grained token, `Commit statuses: write` on the app repo only; used only by the last job) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
+Secrets live in the `e2e-staging` environment (only `main` can use it): `E2E_ANDROID_USER_EMAIL`, `E2E_IOS_USER_EMAIL` and `E2E_USER_PASSWORD` (a test account per platform, same password), `TORQIX_ARTIFACTS_TOKEN` (fine-grained token, `Actions: read` on the app repo), `TORQIX_STATUS_TOKEN` (fine-grained token, `Commit statuses: write` on the app repo only; used only by the last job) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
 
 `.github/workflows/check.yml` (workflow "Check") runs `npm run check` and `npm audit --audit-level=high` on every push to any branch. It uses no secrets and no environment, so a branch is checked before it is merged. Dependabot (`.github/dependabot.yml`) proposes npm and GitHub Actions updates weekly.
 
@@ -157,8 +157,8 @@ On failure a screenshot and a screen recording are saved to `logs/artifacts/` (f
 
 - **Successful sign-up (Qase 1) is not automated.** It would create a real account and send a confirmation email on every run, and the backend rate-limits that. It needs a throwaway backend or a way to delete the accounts it creates.
 - **The sign-up / sign-in switch link has no testID.** The app tags only the prompt text ("Don't have an account?"), so the link after it is tapped relative to that element (`tapTrailingLink`). Tagging the link in the app would remove this workaround.
-- **Profile save failure (Qase 14) and the empty states (Qase 15, 32, 42, 47, 51) are not automated.** The test account keeps its programs, journals and profile; empty states need a second, empty account, and the save failure needs the network cut mid-test.
-- **The shared account's profile alternates between two fixtures.** Profile tests save whichever of the two in `#data/profiles` is not stored, so every save is a real change.
+- **Profile save failure (Qase 14) and the empty states (Qase 15, 32, 42, 47, 51) are not automated.** The test accounts keep their programs, journals and profile; empty states need a separate, empty account, and the save failure needs the network cut mid-test.
+- **The test account's profile alternates between two fixtures.** Profile tests save whichever of the two in `#data/profiles` is not stored, so every save is a real change.
 - **iOS runs on simulators only.** `resetApp` empties the app's data container (`mobile: clearApp`), which XCUITest offers only on a simulator.
 - **iOS needs a code-signed simulator build.** Ad-hoc is enough (torqix `build-ios.yml` does it): without signing the app has no Keychain access, so signing in and signing up fail in the app itself.
 - **iOS shows its own "Save Password?" sheet after every sign-in.** A signed build gets it from AutoFill, and a simulator has no supported switch to turn it off, so `signIn` (`#flows/auth.flow`) taps "Not Now". The label is matched in English, the simulators' language.
