@@ -11,6 +11,11 @@ import wdio from 'eslint-plugin-wdio';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const relativeDynamicImport = {
+  selector: 'ImportExpression > Literal[value=/^\\.{1,2}\\//]',
+  message: 'Use a #alias from package.json "imports" instead of a relative path.',
+};
+
 export default tseslint.config(
   { ignores: ['node_modules/', 'logs/'] },
 
@@ -48,11 +53,22 @@ export default tseslint.config(
           ],
         },
       ],
+      'no-restricted-syntax': ['error', relativeDynamicImport],
+    },
+  },
+
+  // What differs between Android and iOS lives in one place.
+  {
+    files: ['wdio.conf.ts', 'test/**/*.ts'],
+    ignores: ['test/core/platform/**'],
+    rules: {
       'no-restricted-syntax': [
         'error',
+        relativeDynamicImport,
         {
-          selector: 'ImportExpression > Literal[value=/^\\.{1,2}\\//]',
-          message: 'Use a #alias from package.json "imports" instead of a relative path.',
+          selector:
+            'MemberExpression[object.name=/^(driver|browser)$/][property.name=/^is(IOS|Android)$/]',
+          message: 'Put the platform difference behind platform() in test/core/platform.',
         },
       ],
     },

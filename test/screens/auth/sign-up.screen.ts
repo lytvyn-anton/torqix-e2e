@@ -1,3 +1,4 @@
+import { AuthSwitch } from '#components/auth-switch';
 import { TextField } from '#components/text-field';
 import { Component } from '#core/component';
 import { Screen } from '#core/screen';
@@ -20,6 +21,8 @@ class SignUpScreen extends Screen {
   readonly email = new TextField(ids.email, { scrollable });
   readonly password = new TextField(ids.password, { scrollable });
   readonly alreadyRegistered = new AlreadyRegisteredNotice();
+
+  private readonly switchLink = new AuthSwitch(ids.switchPrompt, { scrollable });
 
   constructor() {
     super(ids.screen, { scrollable });
@@ -44,7 +47,7 @@ class SignUpScreen extends Screen {
   }
 
   async goToSignIn(): Promise<void> {
-    await this.tapTrailingLink(ids.switchPrompt);
+    await this.switchLink.follow();
   }
 }
 
