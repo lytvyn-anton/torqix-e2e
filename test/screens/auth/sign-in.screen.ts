@@ -1,3 +1,4 @@
+import { AuthSwitch } from '#components/auth-switch';
 import { TextField } from '#components/text-field';
 import { Screen } from '#core/screen';
 import { testIds } from '#core/test-ids';
@@ -8,6 +9,8 @@ const scrollable = testIds.auth.scroll;
 class SignInScreen extends Screen {
   readonly email = new TextField(ids.email, { scrollable });
   readonly password = new TextField(ids.password, { scrollable });
+
+  private readonly switchLink = new AuthSwitch(ids.switchPrompt, { scrollable });
 
   constructor() {
     // On a cold start the app shows only this spinner until it has restored the stored session (or
@@ -30,7 +33,7 @@ class SignInScreen extends Screen {
   }
 
   async goToSignUp(): Promise<void> {
-    await this.tapTrailingLink(ids.switchPrompt);
+    await this.switchLink.follow();
   }
 
   async goToForgotPassword(): Promise<void> {

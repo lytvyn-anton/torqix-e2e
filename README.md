@@ -63,7 +63,7 @@ export IOS_PREBUILT_WDA_PATH="$HOME/wda-sim/WebDriverAgentRunner-Runner.app"
 
 As with Android, a debug build that loads its JavaScript from Metro shows a red error screen instead of the app.
 
-Suites are defined once, in `suites` of `wdio.conf.ts`. Adding one means adding its name to the `suite` choice in `.github/workflows/e2e.yml` too; `npm run check` fails when the two lists differ.
+Suites are defined once, in `test/config/suites.ts`. Adding one means adding its name to the `suite` choice in `.github/workflows/e2e.yml` too; `npm run check` fails when the two lists differ.
 
 On macOS, keep the machine awake for a long run (`caffeinate -i npm test`): if it sleeps, Appium commands stall for minutes and tests time out.
 
@@ -78,7 +78,7 @@ The WebdriverIO Appium service starts and stops a local Appium server for the ru
 
 The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / <platform>` (success or failure, also when the run is cancelled or cannot get a build) on the built commit in `torqix`, linking back to the run. Each platform has its own test account, so an Android and an iOS run can overlap, but runs on the same platform do not: a new run waits for the one in progress. GitHub keeps only one waiting run, so a third run on the same platform cancels the one that was waiting (it reports failure on its commit).
 
-The iOS job downloads the prebuilt WebDriverAgent that matches the installed XCUITest driver, instead of building it. If the download fails, the first session builds it, which adds about 10 minutes. Before the first test the job waits, for up to 3 minutes, until the load of the freshly booted simulator drops (`#core/host`); the job log says how long it waited.
+The iOS job downloads the prebuilt WebDriverAgent that matches the installed XCUITest driver, instead of building it. If the download fails, the first session builds it, which adds about 10 minutes. Before the first test the job waits, for up to 3 minutes, until the load of the freshly booted simulator drops (`#core/host`, called from `#core/platform/ios`); the job log says how long it waited.
 
 Secrets live in the `e2e-staging` environment (only `main` can use it): `E2E_ANDROID_USER_EMAIL`, `E2E_IOS_USER_EMAIL` and `E2E_USER_PASSWORD` (a test account per platform, same password), `TORQIX_ARTIFACTS_TOKEN` (fine-grained token, `Actions: read` on the app repo), `TORQIX_STATUS_TOKEN` (fine-grained token, `Commit statuses: write` on the app repo only; used only by the last job) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
 
@@ -135,7 +135,9 @@ Always give a test its Qase ID: a test without one is not linked to any existing
 ```
 test/
   config/env.ts        typed access to environment variables
+  config/suites.ts     suite names and their spec files
   core/
+    platform/          everything that differs between Android and iOS, behind platform(); lint forbids driver.isIOS elsewhere
     test-ids.ts        every testID the app exposes, mirroring the app's testIds tree
     locators.ts        testID → platform selector (Android resource-id, iOS accessibility id)
     component.ts       Fragment / Component base: lookup, scroll-into-view, tap, type
@@ -177,7 +179,7 @@ On failure a screenshot and a screen recording are saved to `logs/artifacts/` (f
 
 ## Finding locators
 
-In React Native on Android, `testID` becomes the `resource-id` and `accessibilityLabel` becomes `content-desc`. To confirm what a build actually exposes, open the screen and connect [Appium Inspector](https://github.com/appium/appium-inspector) to `http://127.0.0.1:4723` with the capabilities from `wdio.conf.ts`. Do not commit screenshots or page sources that show real user data.
+In React Native on Android, `testID` becomes the `resource-id` and `accessibilityLabel` becomes `content-desc`. To confirm what a build actually exposes, open the screen and connect [Appium Inspector](https://github.com/appium/appium-inspector) to `http://127.0.0.1:4723` with the capabilities from `test/core/platform/`. Do not commit screenshots or page sources that show real user data.
 
 ## License
 
