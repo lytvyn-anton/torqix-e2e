@@ -119,6 +119,10 @@ function androidCapabilities(): WebdriverIO.Capabilities {
     'appium:noReset': false,
     'appium:autoGrantPermissions': true,
     'appium:newCommandTimeout': 240,
+    // A command on an element that has left the screen (a loading view, a replaced screen) makes the
+    // driver look for it again for this long before it reports it stale: 10 s by default, which ate
+    // the whole 15 s budget of a wait for the next screen. Stale must mean gone, at once.
+    'appium:settings': { waitForSelectorTimeout: 0 },
     // Appium keeps only the last 10,000 logcat lines, and the google_apis emulator writes ~400 a
     // second, almost all from Google services: a test's first seconds were already gone by its
     // end. Keep only what explains a failure: Java and native crashes (AndroidRuntime, DEBUG,
