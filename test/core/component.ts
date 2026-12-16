@@ -70,6 +70,11 @@ export abstract class Fragment {
       timeoutMsg: `${this.toString()} has no scroll container to find ${id} in`,
     });
     await this.dismissKeyboard(scrollable);
+    const os = platform();
+    if (os.scrollIntoView) {
+      await os.scrollIntoView(await this.element(id));
+      if (await this.element(id).isDisplayed()) return;
+    }
     for (const direction of ['down', 'up'] as const) {
       for (let swipe = 0; swipe < MAX_SWIPES; swipe++) {
         const moved = await platform().scroll(container, direction);

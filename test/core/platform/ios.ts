@@ -95,7 +95,12 @@ async function dismissKeyboard(containerSelector: string, owner: string): Promis
 async function type(field: WebdriverIO.Element, value: string, where: string): Promise<void> {
   for (let attempt = 1; ; attempt++) {
     await field.setValue(value);
-    if (await holds(field, value)) return;
+    if (await holds(field, value)) {
+      // So that the keyboard does not cover what comes next. Best effort: the number pad has no
+      // key that closes it, and `dismissKeyboard` still handles that before a scroll.
+      await driver.execute('mobile: hideKeyboard', { keys: ['Return'] }).catch(() => undefined);
+      return;
+    }
     if (attempt === TYPE_ATTEMPTS) {
       // Lengths only: the value may be a password or the test account's email.
       throw new Error(
@@ -163,6 +168,8 @@ function capabilities(): WebdriverIO.Capabilities {
       'appium:prebuiltWDAPath': env.ios.prebuiltWdaPath,
     }),
     'appium:wdaLaunchTimeout': 360_000,
+    // Shorter screen transitions and sheet animations: less waiting for the UI to settle.
+    'appium:reduceMotion': true,
     // The iOS counterpart of logcatFilterSpecs above: unfiltered, XCTest's testmanagerd filled
     // Appium's 10,000-line buffer within one test, and even the app's own process logs ~4,000
     // system lines (RunningBoard, XCTest) per test. Keep React Native's log (JS errors, console)
@@ -206,6 +213,16 @@ export const ios: PlatformDriver = {
     // The element can go between the two calls (a screen being replaced).
     const rect = await driver.getElementRect(element.elementId).catch(() => undefined);
     return rect !== undefined && overlapsWindow(rect, await windowSize());
+  },
+
+  // One command instead of swipes with a page source before and after each. It works only for an
+  // element that is already in the tree, and can fail on a React Native container, so the caller
+  // still swipes when the element is not on screen afterwards.
+  async scrollIntoView(element) {
+    if (!(await element.isExisting())) return;
+    await driver
+      .execute('mobile: scroll', { elementId: element.elementId, toVisible: true })
+      .catch(() => undefined);
   },
 
   // XCUITest does not report whether the container moved, so the page source before and after the
