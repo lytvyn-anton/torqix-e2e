@@ -71,13 +71,20 @@ async function iosKeyboardRect(): Promise<(Size & { x: number; y: number }) | un
   return rect && overlapsWindow(rect, await windowSize()) ? rect : undefined;
 }
 
+/** A WebDriver "stale element reference": the element left the screen after it was found. */
+function goneIfStale(error: unknown): false {
+  if (error instanceof Error && error.name === 'stale element reference') return false;
+  throw error;
+}
+
 /**
  * Whether `element` is on screen. Android: the driver's own `displayed`. iOS: XCUITest reports a
  * non-accessible container (a screen root, a card, a sheet, a loading view) as not visible even when
  * it fills the screen, so there it counts as displayed when it exists and its frame overlaps the window.
  */
 export async function isOnScreen(element: WebdriverIO.Element): Promise<boolean> {
-  if (!driver.isIOS) return element.isDisplayed();
+  // Android: an element that goes between the lookup and this call (a loading view) is not on screen.
+  if (!driver.isIOS) return element.isDisplayed().catch(goneIfStale);
   if (!(await element.isExisting())) return false;
   // The element can go between the two calls (a screen being replaced).
   const rect = await driver.getElementRect(element.elementId).catch(() => undefined);
