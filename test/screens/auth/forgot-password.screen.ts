@@ -7,7 +7,7 @@ const ids = testIds.auth.forgotPassword;
 const scrollable = testIds.auth.scroll;
 
 class ForgotPasswordScreen extends Screen {
-  readonly email = new TextField(ids.email, { scrollable });
+  readonly email = new TextField(ids.email, { scrollable, sensitive: true });
   readonly sent = new Notice(ids.sent);
 
   constructor() {

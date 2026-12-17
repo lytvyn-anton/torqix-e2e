@@ -7,8 +7,8 @@ const ids = testIds.auth.signIn;
 const scrollable = testIds.auth.scroll;
 
 class SignInScreen extends Screen {
-  readonly email = new TextField(ids.email, { scrollable });
-  readonly password = new TextField(ids.password, { scrollable });
+  readonly email = new TextField(ids.email, { scrollable, sensitive: true });
+  readonly password = new TextField(ids.password, { scrollable, sensitive: true });
 
   private readonly switchLink = new AuthSwitch(ids.switchPrompt, { scrollable });
 

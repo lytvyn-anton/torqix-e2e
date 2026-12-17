@@ -9,6 +9,7 @@ import {
   type Scrollable,
 } from '#core/locators';
 import { platform } from '#core/platform/index';
+import { hidden, step } from '#core/report';
 
 export type RootId = string | readonly string[];
 
@@ -22,6 +23,8 @@ const MAX_SWIPES = 10;
 
 export interface ComponentOptions {
   scrollable?: Scrollable;
+  /** Typed values are logged as *** in the report steps: for passwords and the test account's email. */
+  sensitive?: boolean;
 }
 
 export abstract class Fragment {
@@ -35,7 +38,11 @@ export abstract class Fragment {
     return $(byTestId(id));
   }
 
-  protected async reveal(id: string): Promise<WebdriverIO.Element> {
+  protected reveal(id: string): Promise<WebdriverIO.Element> {
+    return step(`Find ${id} in ${this.toString()}`, () => this.revealElement(id));
+  }
+
+  private async revealElement(id: string): Promise<WebdriverIO.Element> {
     const { scrollable } = this.options;
     if (scrollable && !(await this.element(id).isDisplayed())) {
       await this.scrollTo(id, scrollable);
@@ -84,12 +91,17 @@ export abstract class Fragment {
     await platform().dismissKeyboard(byScrollable(scrollable), this.toString());
   }
 
-  protected async tap(id: string): Promise<void> {
-    await (await this.reveal(id)).click();
+  protected tap(id: string): Promise<void> {
+    return step(`Tap ${id} in ${this.toString()}`, async () => {
+      await (await this.revealElement(id)).click();
+    });
   }
 
-  protected async type(id: string, value: string): Promise<void> {
-    await platform().type(await this.reveal(id), value, `${id} in ${this.toString()}`);
+  protected type(id: string, value: string): Promise<void> {
+    const shown = this.options.sensitive ? hidden : `"${value}"`;
+    return step(`Type ${shown} into ${id} in ${this.toString()}`, async () => {
+      await platform().type(await this.revealElement(id), value, `${id} in ${this.toString()}`);
+    });
   }
 
   protected async textOf(id: string): Promise<string> {

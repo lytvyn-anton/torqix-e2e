@@ -6,7 +6,10 @@ import { testIds } from '#core/test-ids';
 const ids = testIds.auth.resetPassword;
 
 class ResetPasswordScreen extends Screen {
-  readonly password = new TextField(ids.input, { scrollable: testIds.auth.scroll });
+  readonly password = new TextField(ids.input, {
+    scrollable: testIds.auth.scroll,
+    sensitive: true,
+  });
   readonly invalidLink = new Notice(ids.invalidLink);
 
   constructor() {
