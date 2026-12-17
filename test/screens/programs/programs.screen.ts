@@ -10,7 +10,8 @@ class ProgramsScreen extends Screen {
   readonly add = new AddMenu(ids.add);
 
   constructor() {
-    super(ids.screen, { loading: ids.loading, scrollable: ids.list });
+    // `screen` is rendered only around a non-empty list; the empty and error states have their own roots.
+    super([ids.screen, ids.empty, ids.loadError], { loading: ids.loading, scrollable: ids.list });
   }
 
   get empty(): ChainablePromiseElement {
