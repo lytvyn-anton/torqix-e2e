@@ -18,8 +18,8 @@ class AlreadyRegisteredNotice extends Component {
 }
 
 class SignUpScreen extends Screen {
-  readonly email = new TextField(ids.email, { scrollable });
-  readonly password = new TextField(ids.password, { scrollable });
+  readonly email = new TextField(ids.email, { scrollable, sensitive: true });
+  readonly password = new TextField(ids.password, { scrollable, sensitive: true });
   readonly alreadyRegistered = new AlreadyRegisteredNotice();
 
   private readonly switchLink = new AuthSwitch(ids.switchPrompt, { scrollable });

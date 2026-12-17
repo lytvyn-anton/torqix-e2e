@@ -7,6 +7,8 @@ import { platform } from '#core/platform/index';
 import { logPlannedTests, logSpecFile, SessionErrorReporter, specFilesLog } from '#core/spec-files';
 
 process.env.QASE_TESTOPS_API_TOKEN ??= process.env.QASE_API_TOKEN;
+// One Qase run per platform; the fixed title in qase.config.json would say "Android" for iOS too.
+process.env.QASE_TESTOPS_RUN_TITLE ??= `Torqix E2E (${env.platform})`;
 
 // CommonJS module: under ESM the reporter class sits on `.default`.
 const QaseReporter =
@@ -69,6 +71,20 @@ async function captureState(name: string): Promise<void> {
   await addAttachment('App state and device logs', diagnostics, 'text/plain');
 }
 
+async function saveRecording(name: string, video: unknown): Promise<void> {
+  if (typeof video !== 'string') throw video;
+  const recording = Buffer.from(video, 'base64');
+  await writeFile(`${artifactsDir}/${name}.${platform().videoExtension}`, recording);
+  // Also for the .mov: same container family, and browsers refuse to play `video/quicktime`.
+  await addAttachment('Screen recording', recording, 'video/mp4');
+}
+
+/** A capture that failed is itself evidence: it goes into the report as a note. */
+async function addFailedCapture(reason: unknown): Promise<void> {
+  const message = reason instanceof Error ? reason.message : String(reason);
+  await addAttachment('Capture failed', message, 'text/plain');
+}
+
 function fileName(
   passed: boolean,
   test: { parent: string; title: string },
@@ -102,7 +118,9 @@ export const config: WebdriverIO.Config = {
   },
 
   reporters: [
-    'spec',
+    // The CI log is public: `dot` prints no failure stacks (they are in the encrypted report and
+    // the cleaned job summary).
+    env.ci ? 'dot' : 'spec',
     [SessionErrorReporter, {}],
     [
       QaseReporter,
@@ -154,15 +172,17 @@ export const config: WebdriverIO.Config = {
   },
 
   afterTest: async (test, _context, { passed, retries: attempt }) => {
-    const video = await platform().stopRecording();
+    // Each artifact on its own: a recording that cannot be read must not cost the screenshot and logs.
+    const video = await platform()
+      .stopRecording()
+      .catch((error: unknown) => error);
     if (passed && !keepAll) return;
     await mkdir(artifactsDir, { recursive: true });
     const name = fileName(passed, test, attempt.attempts);
-    const recording = Buffer.from(video, 'base64');
-    await writeFile(`${artifactsDir}/${name}.${platform().videoExtension}`, recording);
-    // Also for the .mov: same container family, and browsers refuse to play `video/quicktime`.
-    await addAttachment('Screen recording', recording, 'video/mp4');
-    await captureState(name);
+    const results = await Promise.allSettled([saveRecording(name, video), captureState(name)]);
+    for (const result of results) {
+      if (result.status === 'rejected') await addFailedCapture(result.reason);
+    }
   },
 
   // Quieter in CI: the run's console log is public, and info level echoes every command's arguments.

@@ -1,5 +1,6 @@
 import { driver } from '@wdio/globals';
 import { Component, isOnScreen, type ComponentOptions, type RootId } from '#core/component';
+import { step } from '#core/report';
 
 export interface ScreenOptions extends ComponentOptions {
   loading?: string | readonly string[];
@@ -25,7 +26,11 @@ export abstract class Screen extends Component {
    * The first wait needs a positive sign (the root or a loading indicator): right after the tap that
    * opens the screen neither is there yet, and "no indicator" alone would pass for "loaded".
    */
-  async waitForLoaded(): Promise<this> {
+  waitForLoaded(): Promise<this> {
+    return step(`Wait for ${this.toString()} to load`, () => this.waitUntilLoaded());
+  }
+
+  private async waitUntilLoaded(): Promise<this> {
     const timeout = this.loadingTimeout ?? driver.options.waitforTimeout ?? 0;
     const deadline = Date.now() + timeout;
     await driver.waitUntil(async () => (await this.isDisplayed()) || (await this.isLoading()), {

@@ -1,6 +1,7 @@
 import { expect } from '@wdio/globals';
 import { expectDisplayed } from '#core/matchers';
 import { qase } from 'wdio-qase-reporter';
+import { step } from '#core/report';
 import { passwordOfLength, passwordRules } from '#data/passwords';
 import { signUpPassword, users } from '#data/users';
 import { resetApp, restartApp } from '#flows/app.flow';
@@ -95,7 +96,7 @@ describe('Auth', () => {
 
         for (const [index, scenario] of scenarios.entries()) {
           const { name, email, password, emailError, passwordError } = scenario;
-          await qase.step(name, async () => {
+          await step(name, async () => {
             // A fresh form each time: messages stay up until the next submit, so one left from the
             // previous scenario would pass for this one's.
             if (index > 0) await openSignUp();
@@ -145,7 +146,7 @@ describe('Auth', () => {
       ];
 
       for (const scenario of scenarios) {
-        await qase.step(scenario.name, async () => {
+        await step(scenario.name, async () => {
           await signInScreen.email.fill(scenario.email);
           await signInScreen.password.fill(scenario.password);
           await signInScreen.submit();

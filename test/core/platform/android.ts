@@ -90,7 +90,7 @@ export const android: PlatformDriver = {
   logTypes: ['logcat'],
   videoExtension: 'mp4',
   async startRecording() {
-    await driver.startRecordingScreen();
+    await driver.startRecordingScreen({ timeLimit: '300' });
   },
   stopRecording: () => driver.stopRecordingScreen(),
 };
