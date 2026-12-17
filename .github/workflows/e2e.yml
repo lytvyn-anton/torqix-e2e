@@ -51,6 +51,7 @@ jobs:
       platform: ${{ steps.build.outputs.platform }}
       suite: ${{ steps.build.outputs.suite }}
       artifact: ${{ steps.artifact.outputs.name }}
+      test_ids_artifact: ${{ steps.artifact.outputs.test_ids }}
     steps:
       - name: Find the build
         id: build
@@ -120,6 +121,11 @@ jobs:
             exit 1
           fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
+          # The testIDs of the same build (torqix-test-ids-<platform>-<sha>). Builds from before it
+          # was published have none: the contract check is then skipped.
+          test_ids="$(gh api "repos/lytvyn-anton/torqix/actions/runs/$RUN_ID/artifacts?per_page=100" \
+            --jq "[.artifacts[] | select((.name | startswith(\"torqix-test-ids-$PLATFORM-\")) and (.expired | not))] | sort_by(.created_at) | last | .name // empty")"
+          echo "test_ids=$test_ids" >> "$GITHUB_OUTPUT"
 
   # One job for both platforms: the steps that differ (getting the build ready, the emulator or
   # simulator) check the platform; the report steps are shared.
@@ -162,6 +168,21 @@ jobs:
           repository: lytvyn-anton/torqix
           run-id: ${{ needs.resolve.outputs.run_id }}
           github-token: ${{ secrets.TORQIX_ARTIFACTS_TOKEN }}
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.resolve.outputs.test_ids_artifact != ''
+        with:
+          name: ${{ needs.resolve.outputs.test_ids_artifact }}
+          path: ${{ runner.temp }}/test-ids
+          repository: lytvyn-anton/torqix
+          run-id: ${{ needs.resolve.outputs.run_id }}
+          github-token: ${{ secrets.TORQIX_ARTIFACTS_TOKEN }}
+
+      # The testIDs the build ships against the registry the tests use: a renamed or removed one
+      # fails here with a diff, not later as a locator that finds nothing.
+      - name: Check the testID contract
+        if: needs.resolve.outputs.test_ids_artifact != ''
+        run: npm run check:test-ids -- "$RUNNER_TEMP/test-ids/test-ids.json"
 
       - name: Check the APK package
         if: env.PLATFORM == 'android'
