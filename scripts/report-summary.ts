@@ -365,6 +365,29 @@ function render(
     }
   }
 
+  // Every test, grouped by suite: the answer to "what ran" for a green run too.
+  const icons: Record<Test['outcome'], string> = {
+    passed: '✅',
+    failed: '❌',
+    flaky: '🔁',
+    skipped: '⏭️',
+  };
+  lines.push(`<details><summary>📋 All tests (${tests.length})</summary>`, '');
+  for (const [name, group] of [...suites].sort(([a], [b]) => a.localeCompare(b))) {
+    lines.push(
+      `**${html(name)}**`,
+      '',
+      '| | Test | Qase | Time |',
+      '|:-:|---|---|-:|',
+      ...group.map(
+        (test) =>
+          `| ${icons[test.outcome]} | ${html(test.name)} | ${qaseLinks(test)} | ${duration(test.duration)} |`,
+      ),
+      '',
+    );
+  }
+  lines.push('</details>', '');
+
   const slowest = [...tests].sort((a, b) => b.duration - a.duration).slice(0, 5);
   lines.push(
     '<details><summary>⏱️ Slowest tests</summary>',
