@@ -1,12 +1,18 @@
 # torqix-e2e
 
+[![E2E](https://github.com/lytvyn-anton/torqix-e2e/actions/workflows/e2e.yml/badge.svg)](https://github.com/lytvyn-anton/torqix-e2e/actions/workflows/e2e.yml)
+[![Check](https://github.com/lytvyn-anton/torqix-e2e/actions/workflows/check.yml/badge.svg)](https://github.com/lytvyn-anton/torqix-e2e/actions/workflows/check.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Black-box end-to-end tests for the Torqix mobile app, built with Appium, WebdriverIO, Mocha and TypeScript.
 
 > **The app itself is closed-source.** This repository contains only the tests. It consumes a built `.apk` and never needs, copies or references the application source code. Credentials and environment-specific values are supplied through environment variables and are never committed.
 
 ## Status
 
-The full testID registry and a screen-object layer for every feature are in place. The smoke spec (Qase case 4, sign in), the Auth suite (Qase 2, 3, 5, 6, 10, 11, plus the smoke spec) and the Profile suite (Qase 12, 13) exist; further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver, iOS through the XCUITest driver on a simulator (`PLATFORM=ios`); the same specs run on both, locally and in CI. The whole suite passes on both.
+The full testID registry and a screen-object layer for the features the suites reach are in place. Suites: `smoke` (Qase 4, sign in), `auth` (Qase 2, 3, 5, 6, 10, 11, plus the smoke spec), `profile` (Qase 12, 13) and `census` (opens every screen that needs no data and waits for it to load, so a renamed root or loading testID fails there first). Further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver, iOS through the XCUITest driver on a simulator (`PLATFORM=ios`); the same specs run on both, locally and in CI.
+
+Contributing a test: [CONTRIBUTING.md](CONTRIBUTING.md). How the code is layered: [docs/architecture.md](docs/architecture.md). Why it is built this way: [docs/adr/](docs/adr/).
 
 ## Prerequisites
 
@@ -21,13 +27,12 @@ The full testID registry and a screen-object layer for every feature are in plac
 
 ```bash
 npm install
-npx appium driver install uiautomator2
 cp .env.example .env   # then set APP_PATH and the test account
 ```
 
 `APP_PATH` points at the `.apk`, as an absolute path or relative to the repository root. Keep the file outside the repository; `*.apk` is git-ignored. `E2E_ANDROID_USER_EMAIL` and `E2E_IOS_USER_EMAIL` are dedicated test accounts, one per platform, and `E2E_USER_PASSWORD` is their common password; they are read only when a test signs in.
 
-The XCUITest driver comes with `npm install`.
+Both Appium drivers (UiAutomator2 and XCUITest) come with `npm install`; there is no separate driver install step.
 
 ## Getting the .apk
 
@@ -45,7 +50,7 @@ Start the emulator first (give it at least 4 GB of RAM, e.g. `emulator -avd <nam
 npm run check                  # type check, lint, formatting, suite names vs the CI workflow
 npm run format                 # apply Prettier
 npm test                       # all specs
-npm test -- --suite smoke      # one suite (smoke, auth, profile)
+npm test -- --suite smoke      # one suite (smoke, auth, profile, census)
 ```
 
 To run on iOS, point `APP_PATH` at a simulator `.app` (the folder, or a `.zip` of it) and set `PLATFORM`:
@@ -74,7 +79,7 @@ The WebdriverIO Appium service starts and stops a local Appium server for the ru
 `.github/workflows/e2e.yml` (workflow "E2E") runs the suite against a build from the private app repo (`torqix`): Android on an emulator (Ubuntu runner), iOS on a simulator (`macos-26` runner). Two ways to start it:
 
 - **From the app repo:** running `build-android.yml` or `build-ios.yml` there with `run_e2e` on builds the app and sends a `repository_dispatch` (`app-build-ready`, payload `{run_id, sha, platform}`, IDs only). This workflow then tests exactly that build, suite `all`. GitHub runs `repository_dispatch` workflows from the default branch only, so changes to `e2e.yml` take effect after they are merged.
-- **By hand** (Actions tab): inputs `platform` (`android`, `ios`) and `suite` (`all` by default, `smoke`, `auth`, `profile`). It takes the latest successful `build-<platform>.yml` run on the app repo's `main`, and finds its `torqix-<platform>-preview-*` artifact (the APK, or the zipped simulator `.app`) by listing the run's artifacts. If the artifact has expired, the run fails and asks for a new build in `torqix`.
+- **By hand** (Actions tab): inputs `platform` (`android`, `ios`) and `suite` (`all` by default, `smoke`, `auth`, `profile`, `census`). It takes the latest successful `build-<platform>.yml` run on the app repo's `main`, and finds its `torqix-<platform>-preview-*` artifact (the APK, or the zipped simulator `.app`) by listing the run's artifacts. If the artifact has expired, the run fails and asks for a new build in `torqix`.
 
 The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / <platform>` (success or failure, also when the run is cancelled or cannot get a build) on the built commit in `torqix`, linking back to the run. Each platform has its own test account, so an Android and an iOS run can overlap, but runs on the same platform do not: a new run waits for the one in progress. GitHub keeps only one waiting run, so a third run on the same platform cancels the one that was waiting (it reports failure on its commit).
 
@@ -128,47 +133,20 @@ Where results go:
 | Run tied to a test plan | `QASE_TESTOPS_PLAN_ID=<id>` |
 | Add to an existing run | `QASE_TESTOPS_RUN_ID=<id>` (add `QASE_TESTOPS_RUN_COMPLETE=false` to keep it open) |
 
-Always give a test its Qase ID: a test without one is not linked to any existing case. `qase.config.json` holds the non-secret defaults. If the workspace is on the EU cluster (`app-eu.qase.io`), set `QASE_TESTOPS_API_HOST=eu.qase.io`.
+Give every test that has a case its Qase ID: a test without one is not linked to any existing case (the census spec has none by design). `qase.config.json` holds the non-secret defaults. If the workspace is on the EU cluster (`app-eu.qase.io`), set `QASE_TESTOPS_API_HOST=eu.qase.io`.
 
 ## Architecture
 
-```
-test/
-  config/env.ts        typed access to environment variables
-  config/suites.ts     suite names and their spec files
-  core/
-    platform/          everything that differs between Android and iOS, behind platform(); lint forbids driver.isIOS elsewhere
-    test-ids.ts        every testID the app exposes, mirroring the app's testIds tree
-    locators.ts        testID → platform selector (Android resource-id, iOS accessibility id)
-    component.ts       Fragment / Component base: lookup, scroll-into-view, tap, type
-    screen.ts          Screen base: root + loading state
-  components/          reusable UI parts: TextField, sheets, choice groups, exercise editor, tab bar, toast
-  screens/<feature>/   one screen object per screen; screens/index.ts exports them all
-  flows/               multi-screen business steps (sign in, sign out)
-  data/                test data and credentials
-  specs/               *.e2e.ts, one per Qase suite (added as cases are automated)
-```
-
-Rules the layers follow:
-
-- **One source of locators.** Selectors are built only from `testIds`; no text, XPath or index locators. `test-ids.ts` mirrors the app's `testIds` tree key for key, so a lookup in the app source maps 1:1. The app ships a `test-ids.json` next to every build (artifact `torqix-test-ids-<platform>-<sha>`), and the E2E workflow diffs it against `test-ids.ts` before the run: a testID the app renamed or removed fails the check with a diff, one it only added is a warning. Run it by hand with `npm run check:test-ids -- <test-ids.json>`. When the app adds or renames a testID, change it here.
-- **Specs talk to screens, never to selectors.** Screen objects expose intent (`signIn`, `choose('delete')`) and elements for assertions; they do not assert. Assertions live in specs and use `expect-webdriverio` matchers, which retry.
-- **No sleeps.** Every wait is on a condition (`waitForDisplayed`, `waitForLoaded`, `waitUntil`). `waitForLoaded` first waits for a positive sign that the screen opened (its root or a loading indicator), then for the indicator to go, both within the screen's `loadingTimeout`. UiAutomator2's own idle wait is turned off (`waitForIdleTimeout: 0`): animated screens never go idle and each command would wait 10 s.
-- **"Not rendered" is checked by scrolling.** An element below the fold is not displayed either, so absence inside a scrolling form goes through `isReachable` (e.g. `equipment.offers(item)`), which looks through the whole container.
-- **Scrolling is bounded.** An element in a scroll container is reached by `mobile: scrollGesture`, at most 10 swipes each way; `UiScrollable.scrollIntoView` is not used, as it can run for minutes on a re-rendering list.
-- **Radio and checkbox state is read from `checked`** (`expectChecked` in `#core/matchers`); `toBeSelected` misreads checkboxes on Android.
-- **Lists are addressed by entity.** Parameterised components (`programsScreen.card(id)`, `journalsTab.rowByName(name)`) resolve the entity ID from the item's testID.
-- **Each spec file is independent.** A session starts from a fresh install (`noReset: false`); a spec builds the state it needs through flows.
-- **Every import uses an alias** (`#core/*`, `#components/*`, `#screens`, `#flows/*`, `#data/*`, `#config/*`, defined in `package.json` `imports`); relative imports are not used. ESLint (`npm run lint`) fails on them.
-- **Every test carries its Qase ID.**
-- **Lint catches what the type checker cannot.** ESLint runs typescript-eslint's `strictTypeChecked` rules, so a missing `await` before `expect()`, `tap()` or a wait fails `npm run check`, and so do `.only`, `browser.pause()` and `browser.debug()`. typescript-eslint needs the TypeScript compiler API, which TypeScript 7 does not ship yet: `typescript` in `package.json` is the TypeScript 6 API package (`@typescript/typescript6`), loaded only by lint, and `tsc` is TypeScript 7 (`@typescript/native`).
+The layers (`core`, `components`, `screens`, `flows`, `specs`), where platform code lives and the rules each layer follows are in [docs/architecture.md](docs/architecture.md).
 
 On failure a screenshot and a screen recording are saved to `logs/artifacts/` (for every test with `DEBUG_ARTIFACTS=true`). With `CI` set, `.only` fails the run.
 
 ## Known gaps
 
 - **Successful sign-up (Qase 1) is not automated.** It would create a real account and send a confirmation email on every run, and the backend rate-limits that. It needs a throwaway backend or a way to delete the accounts it creates.
-- **The sign-up / sign-in switch link has no testID.** The app tags only the prompt text ("Don't have an account?"), so the link after it is tapped relative to that element (`tapTrailingLink`). Tagging the link in the app would remove this workaround.
+- **The sign-up / sign-in switch link has no testID.** The app tags only the prompt text ("Don't have an account?"), so the link after it is tapped relative to that element (`AuthSwitch` in `#components/auth-switch`). Tagging the link in the app would remove this workaround.
+- **The forgot-password screen cannot be opened.** `sign-in-forgot-password` is on a Text nested in a Link, which Android does not expose as an element. Its screen object was removed until the app tags the Link itself (the census would cover it then).
+- **Screens that need a program, a journal or an exercise (calendar, program and day detail, journal detail, exercise progress) have no screen objects yet.** The test accounts have none of these; they are added with the first spec that creates the data.
 - **Profile save failure (Qase 14) and the empty states (Qase 15, 32, 42, 47, 51) are not automated.** The test accounts keep their programs, journals and profile; empty states need a separate, empty account, and the save failure needs the network cut mid-test.
 - **The test account's profile alternates between two fixtures.** Profile tests save whichever of the two in `#data/profiles` is not stored, so every save is a real change.
 - **iOS runs on simulators only.** `resetApp` empties the app's data container (`mobile: clearApp`), which XCUITest offers only on a simulator.
