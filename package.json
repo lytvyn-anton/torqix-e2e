@@ -24,6 +24,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:suites": "node scripts/check-suites.ts",
+    "check:test-ids": "node scripts/check-test-ids.ts",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run check:suites",
     "report": "allure generate logs/allure-results && allure open logs/allure-report",
     "report:open": "node scripts/report-open.ts",

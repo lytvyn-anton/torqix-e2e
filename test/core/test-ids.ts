@@ -7,6 +7,9 @@ export const testIds = {
       progress: 'tab-progress',
       coach: 'tab-coach',
     },
+    header: {
+      back: 'header-back',
+    },
     errorFallback: {
       root: 'app-error-fallback',
       retry: 'app-error-retry',
@@ -35,6 +38,7 @@ export const testIds = {
       error: 'sign-in-error',
       submit: 'sign-in-submit',
       switchPrompt: 'sign-in-switch-prompt',
+      switchAction: 'sign-in-switch-action',
     },
     signUp: {
       screen: 'sign-up-screen',
@@ -51,6 +55,7 @@ export const testIds = {
       confirmationNotice: 'sign-up-confirmation-notice',
       submit: 'sign-up-submit',
       switchPrompt: 'sign-up-switch-prompt',
+      switchAction: 'sign-up-switch-action',
     },
     forgotPassword: {
       screen: 'forgot-password-screen',
@@ -81,6 +86,10 @@ export const testIds = {
       },
       error: 'reset-password-error',
       submit: 'reset-password-submit',
+    },
+    // Preview builds only: shown while the session of an e2e deep link is being restored.
+    e2eSession: {
+      loading: 'e2e-session-loading',
     },
     authCallback: {
       loading: 'auth-callback-loading',
@@ -148,6 +157,10 @@ export const testIds = {
       filter: (group: string) => `exercise-picker-filter-${group}`,
       create: 'exercise-picker-create',
       creating: 'exercise-picker-creating',
+      createError: 'exercise-picker-create-error',
+      loading: 'exercise-picker-loading',
+      loadError: 'exercise-picker-load-error',
+      noResults: 'exercise-picker-no-results',
       item: (exerciseId: string) => `exercise-picker-item-${exerciseId}`,
     },
   },
@@ -323,6 +336,13 @@ export const testIds = {
       invalidNumbersError: 'journal-day-invalid-numbers-error',
       saveError: 'journal-day-save-error',
       save: 'journal-day-save',
+      // Shown after a refused save: the day was changed somewhere else.
+      conflict: {
+        root: 'journal-day-conflict',
+        reload: 'journal-day-conflict-reload',
+        saveMine: 'journal-day-conflict-save-mine',
+        reloadError: 'journal-day-conflict-reload-error',
+      },
     },
     form: {
       name: {
@@ -810,6 +830,7 @@ export const testIds = {
     },
     exercise: {
       screen: 'exercise-progress-screen',
+      name: 'exercise-progress-name',
       loading: 'exercise-progress-loading',
       loadError: 'exercise-progress-load-error',
       empty: 'exercise-progress-empty',
@@ -829,6 +850,16 @@ export const testIds = {
     language: (language: string) => `settings-language-${language}`,
     accountEmail: 'settings-account-email',
     signOut: 'settings-sign-out',
+    deleteAccount: 'settings-delete-account',
+    deleteAccountScreen: {
+      screen: 'delete-account-screen',
+      password: {
+        root: 'delete-account-password',
+        error: 'delete-account-password-error',
+      },
+      error: 'delete-account-error',
+      submit: 'delete-account-submit',
+    },
     signOutSheet: {
       root: 'settings-sign-out-sheet',
       error: 'settings-sign-out-error',

@@ -151,7 +151,7 @@ test/
 
 Rules the layers follow:
 
-- **One source of locators.** Selectors are built only from `testIds`; no text, XPath or index locators. `test-ids.ts` mirrors the app's `testIds` tree key for key, so a lookup in the app source maps 1:1. When the app adds or renames a testID, change it here first.
+- **One source of locators.** Selectors are built only from `testIds`; no text, XPath or index locators. `test-ids.ts` mirrors the app's `testIds` tree key for key, so a lookup in the app source maps 1:1. The app ships a `test-ids.json` next to every build (artifact `torqix-test-ids-<platform>-<sha>`), and the E2E workflow diffs it against `test-ids.ts` before the run: a testID the app renamed or removed fails the check with a diff, one it only added is a warning. Run it by hand with `npm run check:test-ids -- <test-ids.json>`. When the app adds or renames a testID, change it here.
 - **Specs talk to screens, never to selectors.** Screen objects expose intent (`signIn`, `choose('delete')`) and elements for assertions; they do not assert. Assertions live in specs and use `expect-webdriverio` matchers, which retry.
 - **No sleeps.** Every wait is on a condition (`waitForDisplayed`, `waitForLoaded`, `waitUntil`). `waitForLoaded` first waits for a positive sign that the screen opened (its root or a loading indicator), then for the indicator to go, both within the screen's `loadingTimeout`. UiAutomator2's own idle wait is turned off (`waitForIdleTimeout: 0`): animated screens never go idle and each command would wait 10 s.
 - **"Not rendered" is checked by scrolling.** An element below the fold is not displayed either, so absence inside a scrolling form goes through `isReachable` (e.g. `equipment.offers(item)`), which looks through the whole container.
