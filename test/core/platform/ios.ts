@@ -215,16 +215,6 @@ export const ios: PlatformDriver = {
     return rect !== undefined && overlapsWindow(rect, await windowSize());
   },
 
-  // One command instead of swipes with a page source before and after each. It works only for an
-  // element that is already in the tree, and can fail on a React Native container, so the caller
-  // still swipes when the element is not on screen afterwards.
-  async scrollIntoView(element) {
-    if (!(await element.isExisting())) return;
-    await driver
-      .execute('mobile: scroll', { elementId: element.elementId, toVisible: true })
-      .catch(() => undefined);
-  },
-
   // XCUITest does not report whether the container moved, so the page source before and after the
   // gesture is compared: unchanged means the end.
   async scroll(container, direction) {
