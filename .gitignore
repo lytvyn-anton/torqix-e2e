@@ -4,3 +4,7 @@ logs/
 *.apk
 .env
 .DS_Store
+*.app/
+*.app.zip
+*.ipa
+build/

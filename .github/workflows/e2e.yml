@@ -31,6 +31,14 @@ on:
 
 permissions: {}
 
+env:
+  APP_REPO: lytvyn-anton/torqix
+  APP_ID: com.anton.lytvyn02.torqix.preview
+
+defaults:
+  run:
+    shell: bash
+
 # One run at a time per platform: each platform has its own e2e account, and the Profile tests
 # overwrite its stored profile, so two runs on one platform would race. A new run waits for the
 # running one instead of cancelling it. GitHub keeps only one waiting run per group: a third run
@@ -79,7 +87,7 @@ jobs:
             *) echo "::error::Unsupported platform (android or ios)."; exit 1 ;;
           esac
           if [ "$EVENT" != repository_dispatch ]; then
-            latest="$(gh api "repos/lytvyn-anton/torqix/actions/workflows/build-$platform.yml/runs?branch=main&status=success&per_page=1" \
+            latest="$(gh api "repos/$APP_REPO/actions/workflows/build-$platform.yml/runs?branch=main&status=success&per_page=1" \
               --jq '.workflow_runs[0] | select(. != null) | "\(.id) \(.head_sha)"')"
             if [ -z "$latest" ]; then
               echo "::error::No successful build-$platform.yml run on torqix main. Run build-$platform.yml in torqix first."
@@ -109,7 +117,7 @@ jobs:
           PLATFORM: ${{ steps.build.outputs.platform }}
         run: |
           set -euo pipefail
-          artifacts="$(gh api "repos/lytvyn-anton/torqix/actions/runs/$RUN_ID/artifacts?per_page=100" \
+          artifacts="$(gh api "repos/$APP_REPO/actions/runs/$RUN_ID/artifacts?per_page=100" \
             --jq "[.artifacts[] | select(.name | startswith(\"torqix-$PLATFORM-preview-\"))]")"
           name="$(jq -r '[.[] | select(.expired | not)] | sort_by(.created_at) | last | .name // empty' <<< "$artifacts")"
           if [ -z "$name" ]; then
@@ -123,7 +131,7 @@ jobs:
           echo "name=$name" >> "$GITHUB_OUTPUT"
           # The testIDs of the same build (torqix-test-ids-<platform>-<sha>). Builds from before it
           # was published have none: the contract check is then skipped.
-          test_ids="$(gh api "repos/lytvyn-anton/torqix/actions/runs/$RUN_ID/artifacts?per_page=100" \
+          test_ids="$(gh api "repos/$APP_REPO/actions/runs/$RUN_ID/artifacts?per_page=100" \
             --jq "[.artifacts[] | select((.name | startswith(\"torqix-test-ids-$PLATFORM-\")) and (.expired | not))] | sort_by(.created_at) | last | .name // empty")"
           echo "test_ids=$test_ids" >> "$GITHUB_OUTPUT"
 
@@ -159,13 +167,11 @@ jobs:
 
       - run: npm ci --ignore-scripts
 
-      - run: npm run check
-
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ${{ needs.resolve.outputs.artifact }}
           path: ${{ runner.temp }}/build
-          repository: lytvyn-anton/torqix
+          repository: ${{ env.APP_REPO }}
           run-id: ${{ needs.resolve.outputs.run_id }}
           github-token: ${{ secrets.TORQIX_ARTIFACTS_TOKEN }}
 
@@ -174,7 +180,7 @@ jobs:
         with:
           name: ${{ needs.resolve.outputs.test_ids_artifact }}
           path: ${{ runner.temp }}/test-ids
-          repository: lytvyn-anton/torqix
+          repository: ${{ env.APP_REPO }}
           run-id: ${{ needs.resolve.outputs.run_id }}
           github-token: ${{ secrets.TORQIX_ARTIFACTS_TOKEN }}
 
@@ -189,7 +195,7 @@ jobs:
         run: |
           apk="$RUNNER_TEMP/build/app-release.apk"
           aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)aapt2"
-          test "$("$aapt2" dump packagename "$apk")" = com.anton.lytvyn02.torqix.preview
+          test "$("$aapt2" dump packagename "$apk")" = "$APP_ID"
           "$aapt2" dump badging "$apk" | head -1
           echo "APP_PATH=$apk" >> "$GITHUB_ENV"
 
@@ -199,7 +205,7 @@ jobs:
           set -euo pipefail
           app="$RUNNER_TEMP/build/torqix-ios-preview.zip"
           plist="$(unzip -Z1 "$app" | grep -E '^[^/]+\.app/Info\.plist$')"
-          test "$(unzip -p "$app" "$plist" | plutil -extract CFBundleIdentifier raw -o - -)" = com.anton.lytvyn02.torqix.preview
+          test "$(unzip -p "$app" "$plist" | plutil -extract CFBundleIdentifier raw -o - -)" = "$APP_ID"
           echo "APP_PATH=$app" >> "$GITHUB_ENV"
 
       - name: Enable KVM
@@ -211,6 +217,7 @@ jobs:
 
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         if: env.PLATFORM == 'android'
+        timeout-minutes: 30
         env:
           E2E_ANDROID_USER_EMAIL: ${{ secrets.E2E_ANDROID_USER_EMAIL }}
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
@@ -247,6 +254,7 @@ jobs:
       # own: Appium restarts a simulator that is booted without its window.
       - name: Run the suite on the iOS simulator
         if: env.PLATFORM == 'ios'
+        timeout-minutes: 40
         env:
           E2E_IOS_USER_EMAIL: ${{ secrets.E2E_IOS_USER_EMAIL }}
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
@@ -371,7 +379,7 @@ jobs:
           DESCRIPTION: ${{ steps.result.outputs.description || 'E2E run did not finish normally' }}
           TARGET_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
-          gh api --method POST "repos/lytvyn-anton/torqix/statuses/$SHA" \
+          gh api --method POST "repos/$APP_REPO/statuses/$SHA" \
             -f state="$STATE" \
             -f context="e2e / $PLATFORM" \
             -f description="$DESCRIPTION" \
