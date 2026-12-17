@@ -22,16 +22,6 @@ export class Sheet<T extends SheetIds = SheetIds> extends Component {
     await this.waitForDisplayed();
     await this.tap(this.ids[item]);
   }
-
-  async dismiss(): Promise<void> {
-    if (!this.ids.backdrop) {
-      throw new Error(`${this.toString()} has no backdrop`);
-    }
-    const backdrop = await this.reveal(this.ids.backdrop);
-    const { height } = await backdrop.getSize();
-    await backdrop.click({ y: -Math.floor(height / 2) + 40 });
-    await this.waitForHidden();
-  }
 }
 
 export interface ActionSheetIds extends SheetIds {

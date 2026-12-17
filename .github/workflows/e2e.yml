@@ -22,7 +22,7 @@ on:
       suite:
         description: Suite (names come from wdio.conf.ts; "all" runs every spec)
         type: choice
-        options: [all, smoke, auth, profile]
+        options: [all, smoke, auth, profile, census]
         default: all
       debug_artifacts:
         description: Keep screenshots and videos of passing tests too (encrypted report)

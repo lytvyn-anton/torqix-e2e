@@ -1,6 +1,6 @@
 import { Component, Fragment } from '#core/component';
 import { testIds } from '#core/test-ids';
-import { ActionSheet, Sheet } from '#components/sheets';
+import { ActionSheet } from '#components/sheets';
 
 export type Tab = keyof typeof testIds.app.tabs;
 
@@ -16,6 +16,18 @@ class TabBar extends Fragment {
 
   async open(tab: Tab): Promise<void> {
     await this.tap(testIds.app.tabs[tab]);
+  }
+}
+
+class Header extends Fragment {
+  // Public: Fragment's constructor is protected.
+  public constructor() {
+    super();
+  }
+
+  /** The back button of the open stack screen. */
+  async back(): Promise<void> {
+    await this.tap(testIds.app.header.back);
   }
 }
 
@@ -66,8 +78,7 @@ class AccountMenu extends ActionSheet<typeof account> {
 }
 
 export const tabBar = new TabBar();
+export const header = new Header();
 export const toast = new Toast();
 export const errorFallback = new ErrorFallback();
 export const accountMenu = new AccountMenu();
-export const makeCurrentProgramPrompt = new Sheet(testIds.profile.makeCurrent.program);
-export const makeCurrentJournalPrompt = new Sheet(testIds.profile.makeCurrent.journal);

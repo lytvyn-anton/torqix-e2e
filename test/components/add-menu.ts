@@ -27,9 +27,4 @@ export class AddMenu extends Component {
     await this.tap(this.ids.button);
     await this.sheet.select(item);
   }
-
-  async openAndDismiss(): Promise<void> {
-    await this.tap(this.ids.button);
-    await this.sheet.dismiss();
-  }
 }
