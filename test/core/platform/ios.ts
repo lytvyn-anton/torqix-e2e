@@ -1,5 +1,6 @@
 import { $, driver } from '@wdio/globals';
 import { loadavg } from 'node:os';
+import { isDeepStrictEqual } from 'node:util';
 import { env } from '#config/env';
 import { waitForQuietHost } from '#core/host';
 import { appIdFrom } from '#core/platform/app-id';
@@ -36,6 +37,21 @@ function overlapsWindow(
   );
 }
 
+/**
+ * Something that changes when the container scrolls: the frame of the content, the first child of
+ * the scroll view (its indicators come after it). A container found by testID is often a plain view
+ * around the scroll view. Without such a child it is the page source, which takes about 3 s to read
+ * on a CI runner.
+ */
+async function scrollPosition(container: WebdriverIO.Element) {
+  const isScrollView = (await container.getTagName()) === 'XCUIElementTypeScrollView';
+  const content = await container.$(
+    `-ios class chain:${isScrollView ? '' : '**/XCUIElementTypeScrollView/'}*[1]`,
+  );
+  if (!(await content.isExisting())) return driver.getPageSource();
+  return driver.getElementRect(content.elementId);
+}
+
 /** The part of the window the iOS on-screen keyboard covers; undefined when it is not on screen. */
 async function iosKeyboardRect(): Promise<(Size & { x: number; y: number }) | undefined> {
   const keyboard = await $('-ios class chain:**/XCUIElementTypeKeyboard');
@@ -69,9 +85,9 @@ async function holds(field: WebdriverIO.Element, expected: string): Promise<bool
  * gesture starts, so the swipe landed on the keys and nothing moved. The number pad has no Done
  * key (`hideKeyboard` fails on it): tap the container's empty left margin, as a user would.
  */
-async function dismissKeyboard(containerSelector: string, owner: string): Promise<void> {
+async function dismissKeyboard(containerSelector: string, owner: string): Promise<boolean> {
   const keyboard = await iosKeyboardRect();
-  if (!keyboard) return;
+  if (!keyboard) return false;
   const container = await $(containerSelector);
   const { x, y, height } = await driver.getElementRect(container.elementId);
   await driver
@@ -86,6 +102,7 @@ async function dismissKeyboard(containerSelector: string, owner: string): Promis
   await driver.waitUntil(async () => !(await iosKeyboardRect()), {
     timeoutMsg: `The keyboard stayed open over ${owner}`,
   });
+  return true;
 }
 
 // XCUITest drops characters now and then, even into a focused field with the keyboard up ("anton"
@@ -208,16 +225,16 @@ export const ios: PlatformDriver = {
     return rect !== undefined && overlapsWindow(rect, await windowSize());
   },
 
-  // XCUITest does not report whether the container moved, so the page source before and after the
+  // XCUITest does not report whether the container moved, so its position before and after the
   // gesture is compared: unchanged means the end.
   async scroll(container, direction) {
-    const before = await driver.getPageSource();
+    const before = await scrollPosition(container);
     await driver.execute('mobile: scroll', {
       elementId: container.elementId,
       direction,
       distance: 0.6,
     });
-    return (await driver.getPageSource()) !== before;
+    return !isDeepStrictEqual(await scrollPosition(container), before);
   },
 
   dismissKeyboard,

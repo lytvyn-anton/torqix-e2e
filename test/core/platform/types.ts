@@ -21,8 +21,8 @@ export interface PlatformDriver {
   isOnScreen(element: WebdriverIO.Element): Promise<boolean>;
   /** Scrolls the container by about half its height and tells whether it moved. */
   scroll(container: WebdriverIO.Element, direction: ScrollDirection): Promise<boolean>;
-  /** Puts away an on-screen keyboard that would be in the way of a scroll gesture. */
-  dismissKeyboard(containerSelector: string, owner: string): Promise<void>;
+  /** Puts away an on-screen keyboard in the way of a scroll gesture; tells whether there was one. */
+  dismissKeyboard(containerSelector: string, owner: string): Promise<boolean>;
   /** Types into a text field; `where` names the field in an error. */
   type(field: WebdriverIO.Element, value: string, where: string): Promise<void>;
 

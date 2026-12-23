@@ -77,7 +77,7 @@ export const android: PlatformDriver = {
     }),
 
   // The keyboard does not get in the way of a scroll gesture here.
-  dismissKeyboard: () => Promise.resolve(),
+  dismissKeyboard: () => Promise.resolve(false),
   type: (field, value) => field.setValue(value),
 
   appId,
