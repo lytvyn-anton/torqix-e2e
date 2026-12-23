@@ -1,4 +1,5 @@
 export { signInScreen } from '#screens/auth/sign-in.screen';
+export { forgotPasswordScreen } from '#screens/auth/forgot-password.screen';
 export { signUpScreen } from '#screens/auth/sign-up.screen';
 export { coachScreen } from '#screens/coach/coach.screen';
 export { homeScreen } from '#screens/home/home.screen';

@@ -6,7 +6,14 @@ import { passwordOfLength, passwordRules } from '#data/passwords';
 import { signUpPassword, users } from '#data/users';
 import { resetApp, restartApp } from '#flows/app.flow';
 import { signIn, signOut } from '#flows/auth.flow';
-import { accountMenu, homeScreen, settingsScreen, signInScreen, signUpScreen } from '#screens';
+import {
+  accountMenu,
+  forgotPasswordScreen,
+  homeScreen,
+  settingsScreen,
+  signInScreen,
+  signUpScreen,
+} from '#screens';
 
 type Field = ChainablePromiseElement;
 
@@ -159,6 +166,19 @@ describe('Auth', () => {
           await expectDisplayed(homeScreen, false);
         });
       }
+    });
+  });
+
+  describe('Forgot password', () => {
+    // Opening the form only: submitting it would send a real email to the account.
+    it('opens the form from the sign-in screen', async () => {
+      await resetApp();
+      await signInScreen.waitForLoaded();
+      await signInScreen.goToForgotPassword();
+
+      await forgotPasswordScreen.waitForLoaded();
+      await expectDisplayed(forgotPasswordScreen.email);
+      await expectDisplayed(forgotPasswordScreen.sent, false);
     });
   });
 
