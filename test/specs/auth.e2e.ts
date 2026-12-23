@@ -5,7 +5,7 @@ import { step } from '#core/report';
 import { passwordOfLength, passwordRules } from '#data/passwords';
 import { signUpPassword, users } from '#data/users';
 import { resetApp, restartApp } from '#flows/app.flow';
-import { signIn, signOut } from '#flows/auth.flow';
+import { signInBySession, signOut } from '#flows/auth.flow';
 import {
   accountMenu,
   forgotPasswordScreen,
@@ -185,7 +185,7 @@ describe('Auth', () => {
   describe('Sign out', () => {
     beforeEach(async () => {
       await resetApp();
-      await signIn();
+      await signInBySession();
     });
 
     it(qase(10, 'Sign out'), async () => {

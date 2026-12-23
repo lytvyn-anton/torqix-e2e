@@ -1,5 +1,5 @@
 import { resetApp } from '#flows/app.flow';
-import { signIn } from '#flows/auth.flow';
+import { signInBySession } from '#flows/auth.flow';
 import {
   accountMenu,
   coachScreen,
@@ -29,7 +29,7 @@ import {
 describe('Census', () => {
   before(async () => {
     await resetApp();
-    await signIn();
+    await signInBySession();
   });
 
   it('opens every tab', async () => {

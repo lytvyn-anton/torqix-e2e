@@ -221,6 +221,8 @@ jobs:
         env:
           E2E_ANDROID_USER_EMAIL: ${{ secrets.E2E_ANDROID_USER_EMAIL }}
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+          E2E_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
           DEBUG_ARTIFACTS: ${{ inputs.debug_artifacts }}
         with:
           api-level: 34
@@ -258,6 +260,8 @@ jobs:
         env:
           E2E_IOS_USER_EMAIL: ${{ secrets.E2E_IOS_USER_EMAIL }}
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+          E2E_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
           DEBUG_ARTIFACTS: ${{ inputs.debug_artifacts }}
         run: |
           xcodebuild -version

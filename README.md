@@ -30,7 +30,7 @@ npm install
 cp .env.example .env   # then set APP_PATH and the test account
 ```
 
-`APP_PATH` points at the `.apk`, as an absolute path or relative to the repository root. Keep the file outside the repository; `*.apk` is git-ignored. `E2E_ANDROID_USER_EMAIL` and `E2E_IOS_USER_EMAIL` are dedicated test accounts, one per platform, and `E2E_USER_PASSWORD` is their common password; they are read only when a test signs in.
+`APP_PATH` points at the `.apk`, as an absolute path or relative to the repository root. Keep the file outside the repository; `*.apk` is git-ignored. `E2E_ANDROID_USER_EMAIL` and `E2E_IOS_USER_EMAIL` are dedicated test accounts, one per platform, and `E2E_USER_PASSWORD` is their common password; they are read only when a test signs in. `E2E_SUPABASE_URL` and `E2E_SUPABASE_ANON_KEY` are the Supabase project of the build: tests that only need a signed-in app take a session from it and open the app's e2e session link, which works only in builds made by the app's build workflows.
 
 Both Appium drivers (UiAutomator2 and XCUITest) come with `npm install`; there is no separate driver install step.
 
@@ -85,7 +85,7 @@ The job summary shows which `torqix` run and commit were tested, the suite and t
 
 The iOS job downloads the prebuilt WebDriverAgent that matches the installed XCUITest driver, instead of building it. If the download fails, the first session builds it, which adds about 10 minutes. Before the first test the job waits, for up to 3 minutes, until the load of the freshly booted simulator drops (`#core/host`, called from `#core/platform/ios`); the job log says how long it waited.
 
-Secrets live in the `e2e-staging` environment (only `main` can use it): `E2E_ANDROID_USER_EMAIL`, `E2E_IOS_USER_EMAIL` and `E2E_USER_PASSWORD` (a test account per platform, same password), `TORQIX_ARTIFACTS_TOKEN` (fine-grained token, `Actions: read` on the app repo), `TORQIX_STATUS_TOKEN` (fine-grained token, `Commit statuses: write` on the app repo only; used only by the last job) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
+Secrets live in the `e2e-staging` environment (only `main` can use it): `E2E_ANDROID_USER_EMAIL`, `E2E_IOS_USER_EMAIL` and `E2E_USER_PASSWORD` (a test account per platform, same password), `E2E_SUPABASE_URL` and `E2E_SUPABASE_ANON_KEY` (the staging project the builds use), `TORQIX_ARTIFACTS_TOKEN` (fine-grained token, `Actions: read` on the app repo), `TORQIX_STATUS_TOKEN` (fine-grained token, `Commit statuses: write` on the app repo only; used only by the last job) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
 
 `.github/workflows/check.yml` (workflow "Check") runs `npm run check` and `npm audit --audit-level=high` on every push to any branch. It uses no secrets and no environment, so a branch is checked before it is merged. Dependabot (`.github/dependabot.yml`) proposes npm and GitHub Actions updates weekly.
 

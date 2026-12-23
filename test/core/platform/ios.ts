@@ -226,6 +226,9 @@ export const ios: PlatformDriver = {
   appId,
   // Empties the app's data container. The Keychain lives outside it and keeps the session's
   // encryption key, but the encrypted session itself is in the container, so the app starts signed out.
+  async openLink(url) {
+    await driver.execute('mobile: deepLink', { url, bundleId: appId() });
+  },
   async clearApp() {
     await driver.execute('mobile: clearApp', { bundleId: appId() });
   },
