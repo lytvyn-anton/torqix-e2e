@@ -29,6 +29,8 @@ export interface PlatformDriver {
   /** The app under test as the session reported it. */
   appId(): string;
   clearApp(): Promise<void>;
+  /** Opens a deep link in the app under test, without the system asking which app to use. */
+  openLink(url: string): Promise<void>;
   /** Closes what the system shows on its own after a sign-in. */
   dismissSignInPrompt(): Promise<void>;
 

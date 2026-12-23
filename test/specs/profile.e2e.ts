@@ -3,7 +3,7 @@ import { qase } from 'wdio-qase-reporter';
 import { expectChecked, expectDisplayed } from '#core/matchers';
 import { allEquipment, type Profile } from '#data/profiles';
 import { resetApp } from '#flows/app.flow';
-import { signIn, signOut } from '#flows/auth.flow';
+import { signInBySession, signOut } from '#flows/auth.flow';
 import { openProfile, profileToChangeTo, saveNewProfile } from '#flows/profile.flow';
 import { homeScreen, profileScreen } from '#screens';
 
@@ -34,7 +34,7 @@ async function expectProfile(profile: Profile): Promise<void> {
 describe('Profile', () => {
   beforeEach(async () => {
     await resetApp();
-    await signIn();
+    await signInBySession();
   });
 
   it(qase(12, 'Fill and save profile'), async () => {
@@ -57,7 +57,7 @@ describe('Profile', () => {
     const profile = await saveNewProfile();
 
     await signOut();
-    await signIn();
+    await signInBySession();
     await openProfile();
 
     await expectProfile(profile);

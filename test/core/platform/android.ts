@@ -84,6 +84,9 @@ export const android: PlatformDriver = {
   async clearApp() {
     await driver.execute('mobile: clearApp', { appId: appId() });
   },
+  async openLink(url) {
+    await driver.execute('mobile: deepLink', { url, package: appId() });
+  },
   dismissSignInPrompt: () => Promise.resolve(),
 
   // A crash leaves its stack trace in logcat.
