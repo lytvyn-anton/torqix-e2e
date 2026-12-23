@@ -5,7 +5,7 @@ The suite is black-box: it drives a built app through Appium and never reads the
 ```
 specs/        what is tested (one *.e2e.ts per Qase suite, plus the census)
   |
-flows/        multi-screen steps: app (reset, restart), auth (sign in/out), profile (open, save)
+flows/        multi-screen steps: app (reset, restart), auth (sign in/out), profile (open, change)
   |
 screens/      one screen object per screen          components/   parts used by many screens
   |                                                   (text field, sheets, choice, add menu, tab bar)
@@ -39,13 +39,13 @@ test/
   components/          reusable UI parts
   screens/<feature>/   screen objects; screens/index.ts exports them
   flows/               business steps over several screens
-  data/                test data (users, profiles, passwords)
+  data/                test data: users, fixtures, factories, and Account (sets it up through the API)
   specs/               *.e2e.ts
 scripts/               check-suites, check-test-ids, e2e-ios-local, report-summary, report-open
 .github/workflows/     e2e.yml (runs the suite on a build), check.yml (static checks on every push)
 ```
 
-A screen object is added together with the first spec that uses it. The census spec (`census.e2e.ts`) is the exception that proves the rule: it opens every screen that needs no data, so the root and loading testIDs of those screen objects are checked on both platforms. A screen with several states (list, empty, error) lists every root it can render; a root that exists only in one state would make the screen look closed in the others.
+A screen object is added together with the first spec that uses it. The census spec (`census.e2e.ts`) is the exception that proves the rule: it opens every screen, those of a program and a journal included, so the root and loading testIDs of those screen objects are checked on both platforms. A screen with several states (list, empty, error) lists every root it can render; a root that exists only in one state would make the screen look closed in the others.
 
 ## Rules the layers follow
 
@@ -56,7 +56,7 @@ A screen object is added together with the first spec that uses it. The census s
 - **Scrolling is bounded.** An element in a scroll container is reached by `mobile: scrollGesture`, at most 10 swipes each way; `UiScrollable.scrollIntoView` is not used, as it can run for minutes on a re-rendering list.
 - **Radio and checkbox state is read from `checked`** (`expectChecked` in `#core/matchers`); `toBeSelected` misreads checkboxes on Android.
 - **Lists are addressed by entity.** Parameterised components (`programsScreen.card(id)`, `journalsTab.rowByName(name)`) resolve the entity ID from the item's testID.
-- **Each spec file is independent.** A spec starts with `resetApp` (clears the app's data and launches it) and builds the state it needs through flows.
+- **Each spec file is independent.** A spec starts with `resetApp` (clears the app's data and launches it). What must be in the account before the test is set up through the API: `Account` (`#data/account`) resets it, stores a profile and creates what the factories (`#data/factories`) describe. Do it before the app signs in, or the app shows what it has cached. Only what the test is about goes through the UI.
 - **Every import uses an alias** (`#core/*`, `#components/*`, `#screens`, `#flows/*`, `#data/*`, `#config/*`, defined in `package.json` `imports`); relative imports are not used. ESLint (`npm run lint`) fails on them.
 - **Every test that has a Qase case carries its ID** (`qase(12, 'Title')`). The census has none: it checks the screen objects, not a case.
 - **Lint catches what the type checker cannot.** ESLint runs typescript-eslint's `strictTypeChecked` rules, so a missing `await` before `expect()`, `tap()` or a wait fails `npm run check`, and so do `.only`, `browser.pause()` and `browser.debug()`. typescript-eslint needs the TypeScript compiler API, which TypeScript 7 does not ship yet: `typescript` in `package.json` is the TypeScript 6 API package (`@typescript/typescript6`), loaded only by lint, and `tsc` is TypeScript 7 (`@typescript/native`).
