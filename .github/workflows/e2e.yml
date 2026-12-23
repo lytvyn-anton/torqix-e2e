@@ -221,6 +221,8 @@ jobs:
         env:
           E2E_ANDROID_USER_EMAIL: ${{ secrets.E2E_ANDROID_USER_EMAIL }}
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+          E2E_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
           DEBUG_ARTIFACTS: ${{ inputs.debug_artifacts }}
         with:
           api-level: 34
@@ -250,14 +252,15 @@ jobs:
           echo "IOS_PREBUILT_WDA_PATH=$wda" >> "$GITHUB_ENV"
 
       # Appium boots the simulator (IOS_DEVICE_NAME, default iPhone 17, on the newest runtime);
-      # listing them first makes a missing device or runtime obvious. Do not boot it in a step of its
-      # own: Appium restarts a simulator that is booted without its window.
+      # listing them first makes a missing device or runtime obvious.
       - name: Run the suite on the iOS simulator
         if: env.PLATFORM == 'ios'
         timeout-minutes: 40
         env:
           E2E_IOS_USER_EMAIL: ${{ secrets.E2E_IOS_USER_EMAIL }}
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+          E2E_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
           DEBUG_ARTIFACTS: ${{ inputs.debug_artifacts }}
         run: |
           xcodebuild -version

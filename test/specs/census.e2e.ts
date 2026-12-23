@@ -1,15 +1,23 @@
+import { Account, type Created } from '#data/account';
+import { journal, program } from '#data/factories';
 import { resetApp } from '#flows/app.flow';
-import { signIn } from '#flows/auth.flow';
+import { signInBySession } from '#flows/auth.flow';
 import {
   accountMenu,
   coachScreen,
+  exerciseProgressScreen,
   header,
   homeScreen,
+  journalDayScreen,
   journalFormScreen,
   journalPickProgramScreen,
+  journalScreen,
   journalsTab,
   pickProgramOrBlankSheet,
   profileScreen,
+  programCalendarScreen,
+  programDayScreen,
+  programDetailScreen,
   programFormScreen,
   programGenerateScreen,
   programsScreen,
@@ -18,18 +26,21 @@ import {
   tabBar,
 } from '#screens';
 
+function firstDay({ days: [day] }: Created): string {
+  if (!day) throw new Error('The item was created without days.');
+  return day.id;
+}
+
 /**
- * Screen census: reaches every screen that needs no data in the account, and waits for it to load.
- * It checks the root and loading test IDs of the screen objects, and fails first when the app
- * renames one. Screens that need a program
- * (calendar, program and day detail), a journal or an exercise are not here: nothing guarantees the
- * account has one. Screens that exist only for an item (a program, a journal, an exercise) are not
- * here: nothing guarantees the account has one.
+ * Screen census: reaches every screen and waits for it to load. It checks the root and loading test
+ * IDs of the screen objects, and fails first when the app renames one.
  */
-describe('Census', () => {
+describe('Census: empty account', () => {
   before(async () => {
     await resetApp();
-    await signIn();
+    const account = await Account.signIn();
+    await account.reset();
+    await signInBySession(account);
   });
 
   it('opens every tab', async () => {
@@ -99,5 +110,48 @@ describe('Census', () => {
     await pickProgramOrBlankSheet.waitForDisplayed();
     await pickProgramOrBlankSheet.select('blank');
     await journalFormScreen.waitForLoaded();
+  });
+});
+
+describe('Census: account with a program and a journal', () => {
+  let storedProgram: Created;
+  let storedJournal: Created;
+
+  before(async () => {
+    await resetApp();
+    const account = await Account.signIn();
+    await account.reset();
+    storedProgram = await account.createProgram(program());
+    storedJournal = await account.createJournal(journal());
+    await signInBySession(account);
+  });
+
+  it('opens the program calendar', async () => {
+    await homeScreen.calendar.openCalendar();
+    await programCalendarScreen.waitForLoaded();
+    await header.back();
+    await homeScreen.waitForLoaded();
+  });
+
+  it('opens a program and its day', async () => {
+    await tabBar.open('programs');
+    await (await programsScreen.waitForLoaded()).card(storedProgram.id).open();
+    await programDetailScreen.waitForLoaded();
+    await programDetailScreen.openDay(firstDay(storedProgram));
+    await programDayScreen.waitForLoaded();
+    await header.back();
+    await programDetailScreen.waitForLoaded();
+    await header.back();
+  });
+
+  it('opens a journal, its day and the progress of an exercise', async () => {
+    await tabBar.open('programs');
+    await (await programsScreen.waitForLoaded()).showJournals();
+    await journalsTab.row(storedJournal.id).open();
+    await journalScreen.waitForLoaded();
+    await journalScreen.openDay(firstDay(storedJournal));
+    await journalDayScreen.waitForLoaded();
+    await journalDayScreen.openExerciseProgress(0);
+    await exerciseProgressScreen.waitForLoaded();
   });
 });

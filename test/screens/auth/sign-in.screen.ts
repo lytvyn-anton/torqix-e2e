@@ -10,7 +10,7 @@ class SignInScreen extends Screen {
   readonly email = new TextField(ids.email, { scrollable, sensitive: true });
   readonly password = new TextField(ids.password, { scrollable, sensitive: true });
 
-  private readonly switchLink = new AuthSwitch(ids.switchPrompt, { scrollable });
+  private readonly switchLink = new AuthSwitch(ids.switchAction, { scrollable });
 
   constructor() {
     // On a cold start the app shows only this spinner until it has restored the stored session (or

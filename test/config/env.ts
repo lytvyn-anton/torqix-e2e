@@ -100,5 +100,7 @@ export const env = {
     prebuiltWdaPath: optional('IOS_PREBUILT_WDA_PATH'),
   },
   ci: process.env.CI === 'true',
+  /** Marks the data a run creates: the CI run, or `local`. */
+  runId: optional('GITHUB_RUN_ID') ?? 'local',
   required,
 };

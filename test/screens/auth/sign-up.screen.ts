@@ -22,7 +22,7 @@ class SignUpScreen extends Screen {
   readonly password = new TextField(ids.password, { scrollable, sensitive: true });
   readonly alreadyRegistered = new AlreadyRegisteredNotice();
 
-  private readonly switchLink = new AuthSwitch(ids.switchPrompt, { scrollable });
+  private readonly switchLink = new AuthSwitch(ids.switchAction, { scrollable });
 
   constructor() {
     super(ids.screen, { scrollable });
