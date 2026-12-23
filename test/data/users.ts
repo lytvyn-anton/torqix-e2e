@@ -8,8 +8,8 @@ export interface Credentials {
 export const users = {
   /**
    * The registered test account of the platform under test. Each platform has its own, so an
-   * Android and an iOS run can overlap; two runs on one platform cannot, because the Profile tests
-   * overwrite the account's stored profile. Both accounts have the same password.
+   * Android and an iOS run can overlap; two runs on one platform cannot, because the tests
+   * reset the account's data. Both accounts have the same password.
    */
   get registered(): Credentials {
     return {

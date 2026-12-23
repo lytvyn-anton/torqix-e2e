@@ -1,10 +1,11 @@
 import { expect } from '@wdio/globals';
 import { qase } from 'wdio-qase-reporter';
 import { expectChecked, expectDisplayed } from '#core/matchers';
-import { allEquipment, type Profile } from '#data/profiles';
+import { Account } from '#data/account';
+import { allEquipment, profiles, type Profile } from '#data/profiles';
 import { resetApp } from '#flows/app.flow';
 import { signInBySession, signOut } from '#flows/auth.flow';
-import { openProfile, profileToChangeTo, saveNewProfile } from '#flows/profile.flow';
+import { changeProfile, openProfile } from '#flows/profile.flow';
 import { homeScreen, profileScreen } from '#screens';
 
 /** Every field of the open Profile screen shows `profile`. */
@@ -31,35 +32,40 @@ async function expectProfile(profile: Profile): Promise<void> {
   await expectChecked(await profileScreen.split.revealedOption(profile.split));
 }
 
+/** Signs in to an account whose stored profile is `profile`. */
+async function signInWithProfile(profile: Profile): Promise<void> {
+  const account = await Account.signIn();
+  await account.saveProfile(profile);
+  await signInBySession(account);
+}
+
 describe('Profile', () => {
   beforeEach(async () => {
     await resetApp();
-    await signInBySession();
   });
 
   it(qase(12, 'Fill and save profile'), async () => {
-    await openProfile();
-    const profile = await profileToChangeTo();
+    // From a home profile to a gym one: the equipment options must go away.
+    await signInWithProfile(profiles.home);
 
-    await profileScreen.fill(profile);
-    await profileScreen.save();
+    await changeProfile(profiles.gym);
 
     // A successful save closes Profile by itself, with no discard prompt; a fresh open shows the stored values.
     // The "Profile updated" toast is not checked: it lasts a second or two and leaves with the screen.
-    await profileScreen.waitForHidden();
     await expectDisplayed(profileScreen.discardSheet, false);
     await expectDisplayed(homeScreen);
     await openProfile();
-    await expectProfile(profile);
+    await expectProfile(profiles.gym);
   });
 
   it(qase(13, 'Profile data persists across sign-out and sign-in'), async () => {
-    const profile = await saveNewProfile();
+    await signInWithProfile(profiles.gym);
+    await changeProfile(profiles.home);
 
     await signOut();
     await signInBySession();
     await openProfile();
 
-    await expectProfile(profile);
+    await expectProfile(profiles.home);
   });
 });
