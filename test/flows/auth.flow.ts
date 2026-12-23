@@ -21,7 +21,13 @@ export async function signInBySession(credentials: Credentials = users.registere
   await signInScreen.waitForLoaded();
   // Each build variant has its own scheme, named after the last part of its app id.
   const variant = platform().appId().split('.').at(-1);
-  await platform().openLink(`torqix-${variant}://e2e/session?token=${encodeURIComponent(token)}`);
+  // The driver's error quotes the command's arguments, so a failed call would put a token that is
+  // still valid into the public job summary: replace the error, without keeping it as the cause.
+  await platform()
+    .openLink(`torqix-${variant}://e2e/session?token=${encodeURIComponent(token)}`)
+    .catch(() => {
+      throw new Error('Could not open the e2e session link.');
+    });
   await homeScreen.waitForLoaded();
 }
 
