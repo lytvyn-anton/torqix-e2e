@@ -77,12 +77,15 @@ export const android: PlatformDriver = {
     }),
 
   // The keyboard does not get in the way of a scroll gesture here.
-  dismissKeyboard: () => Promise.resolve(),
+  dismissKeyboard: () => Promise.resolve(false),
   type: (field, value) => field.setValue(value),
 
   appId,
   async clearApp() {
     await driver.execute('mobile: clearApp', { appId: appId() });
+  },
+  async openLink(url) {
+    await driver.execute('mobile: deepLink', { url, package: appId() });
   },
   dismissSignInPrompt: () => Promise.resolve(),
 

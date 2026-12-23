@@ -187,6 +187,8 @@ export const config: WebdriverIO.Config = {
 
   // Quieter in CI: the run's console log is public, and info level echoes every command's arguments.
   logLevel: env.ci ? 'warn' : 'info',
+  // The e2e session link carries a refresh token; WebdriverIO logs command arguments.
+  maskingPatterns: '/token=([^&"\\s]+)/',
   outputDir: './logs',
   waitforTimeout: 15_000,
   connectionRetryCount: 2,
