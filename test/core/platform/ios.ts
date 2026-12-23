@@ -180,6 +180,10 @@ function capabilities(): WebdriverIO.Capabilities {
       'appium:prebuiltWDAPath': env.ios.prebuiltWdaPath,
     }),
     'appium:wdaLaunchTimeout': 360_000,
+    // To take load off the CI runner: no Simulator window, and shorter transitions in the app (the
+    // Android job turns animations off too). Not locally: the first closes an open Simulator app, and
+    // the second stays on in the simulator after the run.
+    ...(env.ci && { 'appium:isHeadless': true, 'appium:reduceMotion': true }),
     // The iOS counterpart of logcatFilterSpecs above: unfiltered, XCTest's testmanagerd filled
     // Appium's 10,000-line buffer within one test, and even the app's own process logs ~4,000
     // system lines (RunningBoard, XCTest) per test. Keep React Native's log (JS errors, console)
