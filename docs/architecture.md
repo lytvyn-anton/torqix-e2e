@@ -41,7 +41,7 @@ test/
   flows/               business steps over several screens
   data/                test data (users, profiles, passwords)
   specs/               *.e2e.ts
-scripts/               check-suites, check-test-ids, report-summary, report-open
+scripts/               check-suites, check-test-ids, e2e-ios-local, report-summary, report-open
 .github/workflows/     e2e.yml (runs the suite on a build), check.yml (static checks on every push)
 ```
 
