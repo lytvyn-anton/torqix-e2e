@@ -30,7 +30,7 @@ npm install
 cp .env.example .env   # then set APP_PATH and the test account
 ```
 
-`APP_PATH` points at the `.apk`, as an absolute path or relative to the repository root. Keep the file outside the repository; `*.apk` is git-ignored. `E2E_ANDROID_USER_EMAIL` and `E2E_IOS_USER_EMAIL` are dedicated test accounts, one per platform, and `E2E_USER_PASSWORD` is their common password; they are read only when a test signs in. `E2E_SUPABASE_URL` and `E2E_SUPABASE_ANON_KEY` are the Supabase project of the build: tests that only need a signed-in app take a session from it and open the app's e2e session link, which works only in builds made by the app's build workflows.
+`APP_PATH` points at the `.apk`, as an absolute path or relative to the repository root. Keep the file outside the repository; `*.apk` is git-ignored. `E2E_ANDROID_USER_EMAIL` and `E2E_IOS_USER_EMAIL` are dedicated test accounts, one per platform, and `E2E_USER_PASSWORD` is their common password; they are read only when a test signs in. `E2E_SUPABASE_URL` and `E2E_SUPABASE_ANON_KEY` are the Supabase project of the build: tests that only need a signed-in app take a session from it and open the app's e2e session link, which works only in builds made by the app's build workflows. Tests also reset the account and create its data there, so never point `.env` at an account whose data you want to keep: a run deletes it.
 
 On a Mac, `npm run e2e:ios:local` does the iOS run in one step: it downloads the newest iOS build, runs on a simulator and cleans up (`-- --suite census` for one suite). See `scripts/e2e-ios-local.ts`.
 
@@ -85,7 +85,7 @@ The WebdriverIO Appium service starts and stops a local Appium server for the ru
 
 The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / <platform>` (success or failure, also when the run is cancelled or cannot get a build) on the built commit in `torqix`, linking back to the run. Each platform has its own test account, so an Android and an iOS run can overlap, but runs on the same platform do not: a new run waits for the one in progress. GitHub keeps only one waiting run, so a third run on the same platform cancels the one that was waiting (it reports failure on its commit).
 
-The iOS job downloads the prebuilt WebDriverAgent that matches the installed XCUITest driver, instead of building it. If the download fails, the first session builds it, which adds about 10 minutes. Before the first test the job waits, for up to 3 minutes, until the load of the freshly booted simulator drops (`#core/host`, called from `#core/platform/ios`); the job log says how long it waited.
+The iOS job downloads the prebuilt WebDriverAgent that matches the installed XCUITest driver, instead of building it. If the download fails, the first session builds it, which adds about 10 minutes. Before the first test the job waits, for up to 3 minutes, until the load of the freshly booted simulator stops falling (`#core/host`, called from `#core/platform/ios`); the job log says how long it waited and how the load changed.
 
 Secrets live in the `e2e-staging` environment (only `main` can use it): `E2E_ANDROID_USER_EMAIL`, `E2E_IOS_USER_EMAIL` and `E2E_USER_PASSWORD` (a test account per platform, same password), `E2E_SUPABASE_URL` and `E2E_SUPABASE_ANON_KEY` (the staging project the builds use), `TORQIX_ARTIFACTS_TOKEN` (fine-grained token, `Actions: read` on the app repo), `TORQIX_STATUS_TOKEN` (fine-grained token, `Commit statuses: write` on the app repo only; used only by the last job) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
 
@@ -146,15 +146,11 @@ On failure a screenshot and a screen recording are saved to `logs/artifacts/` (f
 ## Known gaps
 
 - **Successful sign-up (Qase 1) is not automated.** It would create a real account and send a confirmation email on every run, and the backend rate-limits that. It needs a throwaway backend or a way to delete the accounts it creates.
-- **The sign-up / sign-in switch link has no testID.** The app tags only the prompt text ("Don't have an account?"), so the link after it is tapped relative to that element (`AuthSwitch` in `#components/auth-switch`). Tagging the link in the app would remove this workaround.
-- **The forgot-password screen cannot be opened.** `sign-in-forgot-password` is on a Text nested in a Link, which Android does not expose as an element. Its screen object was removed until the app tags the Link itself (the census would cover it then).
-- **Screens that need a program, a journal or an exercise (calendar, program and day detail, journal detail, exercise progress) have no screen objects yet.** The test accounts have none of these; they are added with the first spec that creates the data.
-- **Profile save failure (Qase 14) and the empty states (Qase 15, 32, 42, 47, 51) are not automated.** The test accounts keep their programs, journals and profile; empty states need a separate, empty account, and the save failure needs the network cut mid-test.
-- **The test account's profile alternates between two fixtures.** Profile tests save whichever of the two in `#data/profiles` is not stored, so every save is a real change.
+- **Profile save failure (Qase 14) and the empty states (Qase 15, 32, 42, 47, 51) are not automated.** Empty states can now start from `Account.reset()` (`#data/account`); the save failure needs the network cut mid-test.
 - **iOS runs on simulators only.** `resetApp` empties the app's data container (`mobile: clearApp`), which XCUITest offers only on a simulator.
 - **iOS needs a code-signed simulator build.** Ad-hoc is enough (torqix `build-ios.yml` does it): without signing the app has no Keychain access, so signing in and signing up fail in the app itself.
 - **iOS shows its own "Save Password?" sheet after every sign-in.** A signed build gets it from AutoFill, and a simulator has no supported switch to turn it off, so `signIn` (`#flows/auth.flow`) taps "Not Now". The label is matched in English, the simulators' language.
-- **The iOS on-screen keyboard blocks scrolling.** A scroll gesture starts where the keyboard is, so `scrollTo` first closes it with a tap on the container's empty left margin (the number pad has no Done key). A local simulator that has seen a hardware keyboard hides the on-screen one, so this shows up in CI first.
+- **The iOS on-screen keyboard blocks scrolling.** A scroll gesture starts where the keyboard is, so `scrollTo` first closes it with a tap on the container's empty left margin (the number pad has no Done key), and closes it again if it comes up later and a swipe moves nothing. A local simulator that has seen a hardware keyboard hides the on-screen one, so this shows up in CI first.
 - **XCUITest drops typed characters now and then.** On iOS `type` reads the field back and types again (up to 3 times); a secure field is compared by length only.
 
 ## Finding locators

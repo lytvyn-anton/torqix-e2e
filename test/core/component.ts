@@ -81,14 +81,15 @@ export abstract class Fragment {
       for (let swipe = 0; swipe < MAX_SWIPES; swipe++) {
         const moved = await platform().scroll(container, direction);
         if (await this.element(id).isDisplayed()) return;
-        if (!moved) break;
+        // The keyboard can come up after the check above; the swipe then landed on its keys.
+        if (!moved && !(await this.dismissKeyboard(scrollable))) break;
       }
     }
   }
 
-  /** Puts away an on-screen keyboard that covers part of the scroll container (iOS). */
-  protected async dismissKeyboard(scrollable: Scrollable): Promise<void> {
-    await platform().dismissKeyboard(byScrollable(scrollable), this.toString());
+  /** Puts away an on-screen keyboard over the scroll container (iOS); tells whether there was one. */
+  protected async dismissKeyboard(scrollable: Scrollable): Promise<boolean> {
+    return platform().dismissKeyboard(byScrollable(scrollable), this.toString());
   }
 
   protected tap(id: string): Promise<void> {
