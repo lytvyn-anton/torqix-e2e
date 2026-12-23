@@ -32,6 +32,8 @@ cp .env.example .env   # then set APP_PATH and the test account
 
 `APP_PATH` points at the `.apk`, as an absolute path or relative to the repository root. Keep the file outside the repository; `*.apk` is git-ignored. `E2E_ANDROID_USER_EMAIL` and `E2E_IOS_USER_EMAIL` are dedicated test accounts, one per platform, and `E2E_USER_PASSWORD` is their common password; they are read only when a test signs in. `E2E_SUPABASE_URL` and `E2E_SUPABASE_ANON_KEY` are the Supabase project of the build: tests that only need a signed-in app take a session from it and open the app's e2e session link, which works only in builds made by the app's build workflows.
 
+On a Mac, `npm run e2e:ios:local` does the iOS run in one step: it downloads the newest iOS build, runs on a simulator and cleans up (`-- --suite census` for one suite). See `scripts/e2e-ios-local.ts`.
+
 Both Appium drivers (UiAutomator2 and XCUITest) come with `npm install`; there is no separate driver install step.
 
 ## Getting the .apk
