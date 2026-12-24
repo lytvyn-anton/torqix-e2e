@@ -252,7 +252,8 @@ jobs:
           echo "IOS_PREBUILT_WDA_PATH=$wda" >> "$GITHUB_ENV"
 
       # Appium boots the simulator (IOS_DEVICE_NAME, default iPhone 17, on the newest runtime);
-      # listing them first makes a missing device or runtime obvious.
+      # listing them first makes a missing device or runtime obvious. Do not boot it in a step of its
+      # own: Appium restarts a simulator that is booted without its window.
       - name: Run the suite on the iOS simulator
         if: env.PLATFORM == 'ios'
         timeout-minutes: 40
