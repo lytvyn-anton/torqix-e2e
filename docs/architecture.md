@@ -28,7 +28,7 @@ test/
   config/suites.ts     suite names and their spec files (the only list; check.yml compares it with e2e.yml)
   config/timeouts.ts   named timeouts
   core/
-    platform/          android.ts, ios.ts behind platform(); lint forbids driver.isIOS elsewhere
+    platform/          android.ts, ios.ts behind platform(); lint forbids driver.isIOS and comparing env.platform elsewhere
     test-ids.ts        every testID the app exposes, mirroring the app's testIds tree
     locators.ts        testID -> platform selector (Android resource-id, iOS accessibility id)
     component.ts       Fragment / Component base: lookup, scroll-into-view, tap, type
@@ -60,7 +60,7 @@ A screen object is added together with the first spec that uses it. The census s
 - **"Not rendered" is checked by scrolling.** An element below the fold is not displayed either, so absence inside a scrolling form goes through `isReachable` (e.g. `equipment.offers(item)`), which looks through the whole container.
 - **Scrolling is bounded.** An element in a scroll container is reached by `mobile: scrollGesture`, at most 10 swipes each way; `UiScrollable.scrollIntoView` is not used, as it can run for minutes on a re-rendering list.
 - **Radio and checkbox state is read from `checked`** (`expectChecked` in `#core/matchers`); `toBeSelected` misreads checkboxes on Android.
-- **Lists are addressed by entity.** Parameterised components (`programsScreen.card(id)`, `journalsTab.rowByName(name)`) resolve the entity ID from the item's testID.
+- **Lists are addressed by entity.** Parameterised components (`programsScreen.card(id)`, `programsScreen.cardByName(name)`) resolve the entity ID from the item's testID.
 - **Each spec file is independent.** A spec starts with `resetApp` (clears the app's data and launches it). What must be in the account before the test is set up through the API: `Account` (`#data/account`) resets it, stores a profile and creates what the factories (`#data/factories`) describe. Do it before the app signs in, or the app shows what it has cached. Only what the test is about goes through the UI. What the app saved is read back through the API too (`account.programs()` with `expectEventually`): it is faster than reopening the screen and tells an app bug from a backend one. One test per suite also reopens the screen, so that the display is checked.
 - **Every import uses an alias** (`#core/*`, `#components/*`, `#screens`, `#flows/*`, `#data/*`, `#config/*`, defined in `package.json` `imports`); relative imports are not used. ESLint (`npm run lint`) fails on them.
 - **Every test that has a Qase case carries its ID** (`qase(12, 'Title')`). The census has none: it checks the screen objects, not a case.

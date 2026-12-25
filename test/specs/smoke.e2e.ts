@@ -11,7 +11,7 @@ describe('Smoke', () => {
     await resetApp();
   });
 
-  it(qase(4, 'Sign in with valid credentials'), async () => {
+  it(qase([4, 57], 'Sign in with valid credentials'), async () => {
     await signIn();
 
     await expectDisplayed(homeScreen);

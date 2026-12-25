@@ -28,10 +28,6 @@ export class ProgramCard extends Component {
     this.deleteSheet = new ConfirmSheet(ids.deleteSheet);
   }
 
-  get currentBadge(): ChainablePromiseElement {
-    return this.element(this.ids.current);
-  }
-
   get count(): ChainablePromiseElement {
     return this.element(this.ids.count);
   }

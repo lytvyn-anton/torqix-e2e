@@ -171,7 +171,7 @@ describe('Auth', () => {
 
   describe('Forgot password', () => {
     // Opening the form only: submitting it would send a real email to the account.
-    it('opens the form from the sign-in screen', async () => {
+    it(qase(58, 'Forgot password form opens from sign-in'), async () => {
       await resetApp();
       await signInScreen.waitForLoaded();
       await signInScreen.goToForgotPassword();

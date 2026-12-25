@@ -282,10 +282,11 @@ jobs:
             adb shell getprop ro.build.version.release
             if [ "$SUITE" = all ]; then npm run test:ci; else npm run test:ci -- --suite "$SUITE"; fi
 
-      # Building WebDriverAgent took about 10 min on the runner. The driver's own script downloads the
+      # Saves building WebDriverAgent, about 10 min on the runner. The driver's own script downloads the
       # release build of exactly the version it has installed, so there is nothing to cache or to
-      # update by hand. If the download fails, the first session builds it as before.
+      # update by hand. If the download fails, the first session builds it.
       - name: Download the prebuilt WebDriverAgent
+        id: wda
         if: env.PLATFORM == 'ios'
         timeout-minutes: 3
         continue-on-error: true
@@ -295,6 +296,10 @@ jobs:
           wda="$RUNNER_TEMP/wda/WebDriverAgentRunner-Runner.app"
           test -f "$wda/Info.plist"
           echo "IOS_PREBUILT_WDA_PATH=$wda" >> "$GITHUB_ENV"
+
+      - name: Warn that WebDriverAgent will be built
+        if: steps.wda.outcome == 'failure'
+        run: echo "::warning::No prebuilt WebDriverAgent. The first session builds it, about 10 minutes."
 
       - name: Wait for the iOS simulator
         if: env.PLATFORM == 'ios'

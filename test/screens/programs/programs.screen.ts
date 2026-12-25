@@ -40,14 +40,6 @@ class ProgramsScreen extends Screen {
     return journalsTab.waitForLoaded();
   }
 
-  async createFromEmptyState(): Promise<void> {
-    await this.tap(ids.emptyCta);
-  }
-
-  async generateFromEmptyState(): Promise<void> {
-    await this.tap(ids.emptyGenerateCta);
-  }
-
   card(programId: string): ProgramCard {
     return new ProgramCard(programId);
   }

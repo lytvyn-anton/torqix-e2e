@@ -9,7 +9,7 @@ import { platform } from '#core/platform/index';
 import { logPlannedTests, logSpecFile, SessionErrorReporter, specFilesLog } from '#core/spec-files';
 
 process.env.QASE_TESTOPS_API_TOKEN ??= process.env.QASE_API_TOKEN;
-// One Qase run per platform; the fixed title in qase.config.json would say "Android" for iOS too.
+// One Qase run per platform, so its title names the platform.
 process.env.QASE_TESTOPS_RUN_TITLE ??= `Torqix E2E (${env.platform})`;
 
 // CommonJS module: under ESM the reporter class sits on `.default`.

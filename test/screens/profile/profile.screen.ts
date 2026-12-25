@@ -79,14 +79,6 @@ class ProfileScreen extends Screen {
     }
   }
 
-  async allowRestAlerts(): Promise<void> {
-    await this.tap(ids.restAlertsAllow);
-  }
-
-  async signOutFromLoadError(): Promise<void> {
-    await this.tap(ids.loadErrorSignOut);
-  }
-
   /** Taps Save. On success the app closes Profile by itself (back to the previous screen). */
   async save(): Promise<void> {
     await this.tap(ids.save);

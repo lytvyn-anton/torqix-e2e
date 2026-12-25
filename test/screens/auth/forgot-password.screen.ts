@@ -18,11 +18,6 @@ class ForgotPasswordScreen extends Screen {
     return this.element(ids.error);
   }
 
-  async requestReset(email: string): Promise<void> {
-    await this.email.fill(email);
-    await this.tap(ids.submit);
-  }
-
   async resend(): Promise<void> {
     await this.tap(ids.resend);
   }

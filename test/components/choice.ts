@@ -68,13 +68,4 @@ export class ChipField extends Component {
   async select(value: ChoiceValue): Promise<void> {
     await this.tap(this.ids.chip(value));
   }
-
-  async enterCustom(value: ChoiceValue): Promise<void> {
-    await this.tap(this.ids.custom);
-    await this.input.fill(value);
-  }
-
-  customValue(): Promise<string> {
-    return this.input.value();
-  }
 }

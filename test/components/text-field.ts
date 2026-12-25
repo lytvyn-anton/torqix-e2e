@@ -20,12 +20,4 @@ export class TextField extends Component {
   async fill(value: string | number): Promise<void> {
     await this.type(this.ids.root, String(value));
   }
-
-  async clear(): Promise<void> {
-    await (await this.reveal(this.ids.root)).clearValue();
-  }
-
-  value(): Promise<string> {
-    return this.textOf(this.ids.root);
-  }
 }

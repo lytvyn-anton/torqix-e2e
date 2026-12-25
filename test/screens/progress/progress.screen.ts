@@ -17,10 +17,6 @@ class VolumeCard extends Component {
   get change(): ChainablePromiseElement {
     return this.element(ids.volume.change);
   }
-
-  get currentBar(): ChainablePromiseElement {
-    return this.element(ids.volume.barCurrent);
-  }
 }
 
 class MusclesCard extends Component {
@@ -60,26 +56,6 @@ class ProgressScreen extends Screen {
 
   range(range: string): ChainablePromiseElement {
     return this.element(screen.range.option(range));
-  }
-
-  rowMeta(exerciseId: string): ChainablePromiseElement {
-    return this.element(screen.row(exerciseId).meta);
-  }
-
-  rowChange(exerciseId: string): ChainablePromiseElement {
-    return this.element(screen.row(exerciseId).change);
-  }
-
-  async selectRange(range: string): Promise<void> {
-    await this.tap(screen.range.option(range));
-  }
-
-  async openExercise(exerciseId: string): Promise<void> {
-    await this.tap(screen.row(exerciseId).root);
-  }
-
-  async openExerciseByName(name: string): Promise<void> {
-    await this.openExercise(await this.entityIdByText(screen.row('').root, name));
   }
 }
 

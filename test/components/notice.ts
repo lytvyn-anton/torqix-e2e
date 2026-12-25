@@ -14,8 +14,4 @@ export class Notice extends Component {
   get error(): ChainablePromiseElement {
     return this.element(this.ids.error);
   }
-
-  async proceed(): Promise<void> {
-    await this.tap(this.ids.primary);
-  }
 }

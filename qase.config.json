@@ -4,7 +4,7 @@
   "testops": {
     "project": "TQX",
     "api": { "host": "qase.io" },
-    "run": { "title": "Torqix E2E (Android)", "complete": true },
+    "run": { "title": "Torqix E2E", "complete": true },
     "batch": { "size": 100 }
   }
 }

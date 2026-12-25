@@ -10,7 +10,7 @@ Black-box end-to-end tests for the Torqix mobile app, built with Appium, Webdriv
 
 ## Status
 
-The full testID registry and a screen-object layer for the features the suites reach are in place. Suites: `smoke` (Qase 4, sign in), `auth` (Qase 2, 3, 5, 6, 10, 11, plus the smoke spec), `profile` (Qase 12, 13), `programs` (Qase 15-18, 21-25) and `census` (opens every screen that needs no data and waits for it to load, so a renamed root or loading testID fails there first). Further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver, iOS through the XCUITest driver on a simulator (`PLATFORM=ios`); the same specs run on both, locally and in CI.
+The full testID registry and a screen-object layer for the features the suites reach are in place. Suites: `smoke` (Qase 4 and 57, sign in), `auth` (Qase 2, 3, 5, 6, 10, 11, 58, plus the smoke spec), `profile` (Qase 12, 13), `programs` (Qase 15-18, 21-25) and `census` (opens every screen that needs no data and waits for it to load, so a renamed root or loading testID fails there first). Further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver, iOS through the XCUITest driver on a simulator (`PLATFORM=ios`); the same specs run on both, locally and in CI.
 
 Contributing a test: [CONTRIBUTING.md](CONTRIBUTING.md). How the code is layered: [docs/architecture.md](docs/architecture.md). Why it is built this way: [docs/adr/](docs/adr/).
 
