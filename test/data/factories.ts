@@ -12,12 +12,18 @@ export interface NewExercise {
   sets: readonly NewSet[];
 }
 
+export interface NewProgramExercise extends NewExercise {
+  /** Rest between sets; the app's default without it. */
+  restSeconds?: number;
+}
+
 export interface NewDay {
   name: string;
   exercises: readonly NewExercise[];
 }
 
 export interface NewProgramDay extends NewDay {
+  exercises: readonly NewProgramExercise[];
   /** YYYY-MM-DD. */
   scheduledDate: string | null;
 }

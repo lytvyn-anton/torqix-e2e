@@ -4,7 +4,6 @@ import {
   byEntityPrefix,
   byScrollable,
   byTestId,
-  byText,
   testIdOf,
   type Scrollable,
 } from '#core/locators';
@@ -113,7 +112,7 @@ export abstract class Fragment {
     return driver.waitUntil(
       async () => {
         for (const item of await $$(byEntityPrefix(prefix))) {
-          if (await item.$(byText(text)).isExisting()) {
+          if (await platform().showsText(item, text)) {
             return (await testIdOf(item)).slice(prefix.length);
           }
         }
@@ -161,6 +160,11 @@ export abstract class Component extends Fragment {
     await driver.waitUntil(async () => !(await this.isDisplayed()), {
       timeoutMsg: `${this.toString()} is still displayed`,
     });
+  }
+
+  /** Whether `text` is one of the texts shown inside the root. */
+  async shows(text: string): Promise<boolean> {
+    return platform().showsText(await this.root, text);
   }
 
   /** Whether the root is on screen. */

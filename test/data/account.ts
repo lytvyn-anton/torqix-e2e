@@ -10,6 +10,25 @@ export interface Created {
   days: readonly { id: string; name: string }[];
 }
 
+/** A program as the backend holds it. */
+export interface StoredProgram extends NewProgram {
+  status: 'active' | 'archived';
+}
+
+interface ProgramRow {
+  name: string;
+  status: StoredProgram['status'];
+  program_days: {
+    name: string;
+    scheduled_date: string | null;
+    program_day_exercises: {
+      rest_seconds: number | null;
+      exercises: { name: string };
+      program_day_sets: { reps: number; weight: number | null }[];
+    }[];
+  }[];
+}
+
 interface Request {
   method?: 'GET' | 'POST';
   body?: unknown;
@@ -108,10 +127,38 @@ export class Account {
         exercises: day.exercises.map((exercise) => ({
           exercise_id: ids.get(exercise.name),
           set_targets: exercise.sets,
+          rest_seconds: exercise.restSeconds,
         })),
       })),
     });
     return this.created(rows, 'program_days', 'program_id');
+  }
+
+  /** The account's programs, the oldest first: what the app has really saved. */
+  async programs(): Promise<StoredProgram[]> {
+    const exercises =
+      'program_day_exercises(rest_seconds,exercises(name),program_day_sets(reps,weight))';
+    const rows = (await this.select('workout_programs', {
+      select: `name,status,program_days(name,scheduled_date,${exercises})`,
+      user_id: `eq.${this.userId}`,
+      order: 'created_at',
+      'program_days.order': 'order_index',
+      'program_days.program_day_exercises.order': 'order_index',
+      'program_days.program_day_exercises.program_day_sets.order': 'set_index',
+    })) as ProgramRow[];
+    return rows.map(({ name, status, program_days: days }) => ({
+      name,
+      status,
+      days: days.map((day) => ({
+        name: day.name,
+        scheduledDate: day.scheduled_date,
+        exercises: day.program_day_exercises.map((exercise) => ({
+          name: exercise.exercises.name,
+          sets: exercise.program_day_sets,
+          ...(exercise.rest_seconds !== null && { restSeconds: exercise.rest_seconds }),
+        })),
+      })),
+    }));
   }
 
   async createJournal({ name, days }: NewJournal): Promise<Created> {

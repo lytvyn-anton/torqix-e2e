@@ -10,11 +10,14 @@ const ids = testIds.programs.form;
 const inForm: ComponentOptions = { scrollable: ids.scroll };
 
 export class ProgramFormDay extends Component {
+  readonly name: TextField;
   private readonly ids: ReturnType<typeof ids.day>;
 
   constructor(readonly dayIndex: number) {
     super(ids.day(dayIndex).root, inForm);
     this.ids = ids.day(dayIndex);
+    // The root of a day is its name field.
+    this.name = new TextField({ root: this.ids.root, error: ids.dayNameError }, inForm);
   }
 
   exercise(exerciseIndex: number): ExerciseEditor {

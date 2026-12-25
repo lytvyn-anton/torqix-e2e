@@ -22,10 +22,6 @@ export function byEntityPrefix(prefix: string): string {
   return byTestIdPattern(`^${escapeRegex(prefix)}${ENTITY_ID}$`);
 }
 
-export function byText(text: string): string {
-  return platform().byText(text);
-}
-
 /** The scroll container: by testID, or (`true`) the first scrollable view on screen. */
 export function byScrollable(scrollable: Scrollable): string {
   return scrollable === true ? platform().firstScrollable : byTestId(scrollable);

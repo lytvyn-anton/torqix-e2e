@@ -22,7 +22,7 @@ on:
       suite:
         description: Suite (names come from wdio.conf.ts; "all" runs every spec)
         type: choice
-        options: [all, smoke, auth, profile, census]
+        options: [all, smoke, auth, profile, programs, census]
         default: all
       debug_artifacts:
         description: Keep screenshots and videos of passing tests too (encrypted report)
@@ -142,7 +142,7 @@ jobs:
     runs-on: ${{ needs.resolve.outputs.platform == 'ios' && 'macos-26' || 'ubuntu-latest' }}
     # iOS is slower: the simulator boots for minutes, and without the prebuilt WebDriverAgent the
     # first session also builds it with xcodebuild.
-    timeout-minutes: ${{ needs.resolve.outputs.platform == 'ios' && 60 || 45 }}
+    timeout-minutes: ${{ needs.resolve.outputs.platform == 'ios' && 85 || 45 }}
     environment: e2e-staging
     env:
       PLATFORM: ${{ needs.resolve.outputs.platform }}
@@ -298,7 +298,7 @@ jobs:
 
       - name: Run the suite on the iOS simulator
         if: env.PLATFORM == 'ios'
-        timeout-minutes: 40
+        timeout-minutes: 60
         env:
           E2E_IOS_USER_EMAIL: ${{ secrets.E2E_IOS_USER_EMAIL }}
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
