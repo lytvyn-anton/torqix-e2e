@@ -5,7 +5,9 @@ const ids = testIds.exercises.picker;
 
 class ExercisePicker extends Component {
   constructor() {
-    super(ids.root);
+    // Not `ids.root`: iOS does not expose the testID of a full-screen modal. The search field stands
+    // in for it: it is always there, above the list, and does not scroll away.
+    super(ids.search);
   }
 
   filter(group: string): ChainablePromiseElement {

@@ -15,7 +15,6 @@ export interface PlatformDriver {
   byTestId(id: string): string;
   /** Elements whose testID matches the regular expression. */
   byTestIdPattern(pattern: string): string;
-  byText(text: string): string;
   /** The first scrollable view on screen. */
   readonly firstScrollable: string;
   /** The attribute an element reports its testID in. */
@@ -23,6 +22,8 @@ export interface PlatformDriver {
   /** Where a radio or checkbox keeps its state. */
   readonly checkedState: { attribute: string; on: string | RegExp };
 
+  /** Whether `text` is one of the texts the element shows. */
+  showsText(element: WebdriverIO.Element, text: string): Promise<boolean>;
   isOnScreen(element: WebdriverIO.Element): Promise<boolean>;
   /** Scrolls the container by about half its height and tells whether it moved. */
   scroll(container: WebdriverIO.Element, direction: ScrollDirection): Promise<boolean>;

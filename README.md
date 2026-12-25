@@ -10,7 +10,7 @@ Black-box end-to-end tests for the Torqix mobile app, built with Appium, Webdriv
 
 ## Status
 
-The full testID registry and a screen-object layer for the features the suites reach are in place. Suites: `smoke` (Qase 4, sign in), `auth` (Qase 2, 3, 5, 6, 10, 11, plus the smoke spec), `profile` (Qase 12, 13) and `census` (opens every screen that needs no data and waits for it to load, so a renamed root or loading testID fails there first). Further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver, iOS through the XCUITest driver on a simulator (`PLATFORM=ios`); the same specs run on both, locally and in CI.
+The full testID registry and a screen-object layer for the features the suites reach are in place. Suites: `smoke` (Qase 4, sign in), `auth` (Qase 2, 3, 5, 6, 10, 11, plus the smoke spec), `profile` (Qase 12, 13), `programs` (Qase 15-18, 21-25) and `census` (opens every screen that needs no data and waits for it to load, so a renamed root or loading testID fails there first). Further Qase cases are automated one suite at a time. Android is exercised through the UiAutomator2 driver, iOS through the XCUITest driver on a simulator (`PLATFORM=ios`); the same specs run on both, locally and in CI.
 
 Contributing a test: [CONTRIBUTING.md](CONTRIBUTING.md). How the code is layered: [docs/architecture.md](docs/architecture.md). Why it is built this way: [docs/adr/](docs/adr/).
 
@@ -52,7 +52,7 @@ Start the emulator first (give it at least 4 GB of RAM, e.g. `emulator -avd <nam
 npm run check                  # type check, lint, formatting, suite names vs the CI workflow, unit tests
 npm run format                 # apply Prettier
 npm test                       # all specs
-npm test -- --suite smoke      # one suite (smoke, auth, profile, census)
+npm test -- --suite smoke      # one suite (smoke, auth, profile, programs, census)
 ```
 
 To run on iOS, point `APP_PATH` at a simulator `.app` (the folder, or a `.zip` of it) and set `PLATFORM`:
@@ -81,7 +81,7 @@ The WebdriverIO Appium service starts and stops a local Appium server for the ru
 `.github/workflows/e2e.yml` (workflow "E2E") runs the suite against a build from the private app repo (`torqix`): Android on an emulator (Ubuntu runner), iOS on a simulator (`macos-26` runner). Two ways to start it:
 
 - **From the app repo:** running `build-android.yml` or `build-ios.yml` there with `run_e2e` on builds the app and sends a `repository_dispatch` (`app-build-ready`, payload `{run_id, sha, platform}`, IDs only). This workflow then tests exactly that build, suite `all`. GitHub runs `repository_dispatch` workflows from the default branch only, so changes to `e2e.yml` take effect after they are merged.
-- **By hand** (Actions tab): inputs `platform` (`android`, `ios`) and `suite` (`all` by default, `smoke`, `auth`, `profile`, `census`). It takes the latest successful `build-<platform>.yml` run on the app repo's `main`, and finds its `torqix-<platform>-preview-*` artifact (the APK, or the zipped simulator `.app`) by listing the run's artifacts. If the artifact has expired, the run fails and asks for a new build in `torqix`.
+- **By hand** (Actions tab): inputs `platform` (`android`, `ios`) and `suite` (`all` by default, `smoke`, `auth`, `profile`, `programs`, `census`). It takes the latest successful `build-<platform>.yml` run on the app repo's `main`, and finds its `torqix-<platform>-preview-*` artifact (the APK, or the zipped simulator `.app`) by listing the run's artifacts. If the artifact has expired, the run fails and asks for a new build in `torqix`.
 
 The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / <platform>` (success or failure, also when the run is cancelled or cannot get a build; error with "No macOS runner" when no test could run) on the built commit in `torqix`, linking back to the run. Each platform has its own test account, so an Android and an iOS run can overlap, but runs on the same platform do not: a new run waits for the one in progress. GitHub keeps only one waiting run, so a third run on the same platform cancels the one that was waiting (it reports failure on its commit).
 
@@ -148,7 +148,7 @@ On failure a screenshot and a screen recording are saved to `logs/artifacts/` (f
 ## Known gaps
 
 - **Successful sign-up (Qase 1) is not automated.** It would create a real account and send a confirmation email on every run, and the backend rate-limits that. It needs a throwaway backend or a way to delete the accounts it creates.
-- **Profile save failure (Qase 14) and the empty states (Qase 15, 32, 42, 47, 51) are not automated.** Empty states can now start from `Account.reset()` (`#data/account`); the save failure needs the network cut mid-test.
+- **Profile save failure (Qase 14) and the empty states of the other tabs (Qase 32, 42, 47, 51) are not automated.** Empty states can now start from `Account.reset()` (`#data/account`); the save failure needs the network cut mid-test.
 - **iOS runs on simulators only.** `resetApp` empties the app's data container (`mobile: clearApp`), which XCUITest offers only on a simulator.
 - **iOS needs a code-signed simulator build.** Ad-hoc is enough (torqix `build-ios.yml` does it): without signing the app has no Keychain access, so signing in and signing up fail in the app itself.
 - **iOS shows its own "Save Password?" sheet after every sign-in.** A signed build gets it from AutoFill, and a simulator has no supported switch to turn it off, so `signIn` (`#flows/auth.flow`) taps "Not Now". The label is matched in English, the simulators' language.

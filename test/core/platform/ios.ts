@@ -211,12 +211,25 @@ export const ios: PlatformDriver = {
 
   byTestId: (id) => `~${id}`,
   byTestIdPattern: (pattern) => `-ios predicate string:name MATCHES ${JSON.stringify(pattern)}`,
-  byText: (text) => `-ios predicate string:label == ${JSON.stringify(text)}`,
   firstScrollable: '-ios class chain:**/XCUIElementTypeScrollView',
   testIdAttribute: 'name',
   // React Native's accessibility value: the role, then the state, as in "radio button, checked" or
   // "radio button, unchecked" (the same for a checkbox).
   checkedState: { attribute: 'value', on: /(^|, )checked$/ },
+
+  // A touchable is one accessible unit: the texts inside it are not elements of their own, but parts
+  // of its label, joined with ", ".
+  async showsText(element, text) {
+    const label = (await element.getAttribute('label')) ?? '';
+    if (label.split(', ').includes(text)) return true;
+    const isPart = [
+      `label == ${JSON.stringify(text)}`,
+      `label BEGINSWITH ${JSON.stringify(`${text}, `)}`,
+      `label ENDSWITH ${JSON.stringify(`, ${text}`)}`,
+      `label CONTAINS ${JSON.stringify(`, ${text}, `)}`,
+    ].join(' OR ');
+    return (await element.$$(`-ios predicate string:${isPart}`).length) > 0;
+  },
 
   // XCUITest reports a non-accessible container (a screen root, a card, a sheet, a loading view) as
   // not visible even when it fills the screen, so it counts as displayed when it exists and its

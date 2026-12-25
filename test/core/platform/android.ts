@@ -46,6 +46,8 @@ function capabilities(): WebdriverIO.Capabilities {
   };
 }
 
+const byText = (text: string) => `android=${uiSelector}.text(${JSON.stringify(text)})`;
+
 export const android: PlatformDriver = {
   capabilities,
   connectionRetryTimeout: 120_000,
@@ -62,12 +64,13 @@ export const android: PlatformDriver = {
   byTestId: (id) => `android=${uiSelector}.resourceId(${JSON.stringify(id)})`,
   byTestIdPattern: (pattern) =>
     `android=${uiSelector}.resourceIdMatches(${JSON.stringify(pattern)})`,
-  byText: (text) => `android=${uiSelector}.text(${JSON.stringify(text)})`,
   firstScrollable: `android=${uiSelector}.scrollable(true)`,
   testIdAttribute: 'resource-id',
   // `checked` is reliable for both; `selected` is set on radios only, so `isSelected()` /
   // `toBeSelected()` misread checkboxes.
   checkedState: { attribute: 'checked', on: 'true' },
+
+  showsText: async (element, text) => (await element.$$(byText(text)).length) > 0,
 
   // An element that goes between the lookup and this call (a loading view) is not on screen.
   isOnScreen: (element) => element.isDisplayed().catch(goneIfStale),

@@ -11,7 +11,8 @@ const inWidgets: ComponentOptions = { scrollable: ids.widgets };
 
 class TodayCard extends LoadingComponent {
   constructor() {
-    super(ids.today.root, { loading: ids.today.loading, ...inWidgets });
+    // Without a program the empty state replaces the card.
+    super([ids.today.root, ids.today.empty], { loading: ids.today.loading, ...inWidgets });
   }
 
   get header(): ChainablePromiseElement {

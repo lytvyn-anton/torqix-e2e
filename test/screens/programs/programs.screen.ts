@@ -18,6 +18,10 @@ class ProgramsScreen extends Screen {
     return this.element(ids.empty);
   }
 
+  get createButton(): ChainablePromiseElement {
+    return this.element(ids.emptyCta);
+  }
+
   get loadError(): ChainablePromiseElement {
     return this.element(ids.loadError);
   }
