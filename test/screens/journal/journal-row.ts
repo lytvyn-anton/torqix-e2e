@@ -27,10 +27,6 @@ export class JournalRow extends Component {
     this.deleteSheet = new ConfirmSheet(ids.deleteSheet);
   }
 
-  get currentBadge(): ChainablePromiseElement {
-    return this.element(this.ids.current);
-  }
-
   get statusError(): ChainablePromiseElement {
     return this.element(this.ids.statusError);
   }

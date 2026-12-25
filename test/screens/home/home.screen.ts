@@ -1,5 +1,5 @@
 import { AddMenu } from '#components/add-menu';
-import { ActionSheet, Sheet } from '#components/sheets';
+import { Sheet } from '#components/sheets';
 import { timeouts } from '#config/timeouts';
 import { Component, type ComponentOptions } from '#core/component';
 import { LoadingComponent } from '#core/loading-component';
@@ -47,24 +47,14 @@ class TodayCard extends LoadingComponent {
     await this.tap(ids.today.viewNext);
   }
 
-  async generateProgram(): Promise<void> {
-    await this.tap(ids.today.generate);
-  }
-
   async createProgram(): Promise<void> {
     await this.tap(ids.today.create);
-  }
-
-  async openHeader(): Promise<void> {
-    await this.tap(ids.today.header);
   }
 }
 
 const calendar = ids.calendarWidget;
 
 class CalendarWidget extends Component {
-  readonly dayPicker = new ActionSheet(calendar.dayPicker);
-
   constructor() {
     super(calendar.root, inWidgets);
   }
@@ -91,11 +81,6 @@ class CalendarWidget extends Component {
 
   async openDay(dateIso: string): Promise<void> {
     await this.tap(calendar.day(dateIso).root);
-  }
-
-  async pickDay(dayId: string): Promise<void> {
-    await this.dayPicker.waitForDisplayed();
-    await this.tap(calendar.dayPicker.day(dayId));
   }
 }
 
@@ -152,14 +137,6 @@ class MetricTiles extends Component {
 
   get keyLiftChange(): ChainablePromiseElement {
     return this.element(metrics.keyLiftChange);
-  }
-
-  async openVolume(): Promise<void> {
-    await this.tap(metrics.volumeTile);
-  }
-
-  async openKeyLift(): Promise<void> {
-    await this.tap(metrics.keyLiftTile);
   }
 }
 

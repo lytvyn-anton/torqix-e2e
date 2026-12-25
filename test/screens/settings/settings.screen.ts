@@ -26,14 +26,6 @@ class SettingsScreen extends Screen {
     return this.element(ids.language(language));
   }
 
-  async selectTheme(mode: ThemeMode): Promise<void> {
-    await this.tap(ids.theme(mode));
-  }
-
-  async selectLanguage(language: Language): Promise<void> {
-    await this.tap(ids.language(language));
-  }
-
   async requestSignOut(): Promise<void> {
     await this.tap(ids.signOut);
     await this.signOutSheet.waitForDisplayed();

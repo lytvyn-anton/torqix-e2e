@@ -104,10 +104,6 @@ export abstract class Fragment {
     });
   }
 
-  protected async textOf(id: string): Promise<string> {
-    return (await this.reveal(id)).getText();
-  }
-
   protected async entityIdByText(prefix: string, text: string): Promise<string> {
     return driver.waitUntil(
       async () => {

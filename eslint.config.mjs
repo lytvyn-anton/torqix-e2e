@@ -70,6 +70,12 @@ export default tseslint.config(
             'MemberExpression[object.name=/^(driver|browser)$/][property.name=/^is(IOS|Android)$/]',
           message: 'Put the platform difference behind platform() in test/core/platform.',
         },
+        {
+          // Naming the platform (in a title) is fine, deciding by it is not.
+          selector:
+            'BinaryExpression > MemberExpression[object.name="env"][property.name="platform"]',
+          message: 'Put the platform difference behind platform() in test/core/platform.',
+        },
       ],
     },
   },

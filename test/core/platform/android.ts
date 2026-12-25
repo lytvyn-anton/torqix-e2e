@@ -25,11 +25,11 @@ function capabilities(): WebdriverIO.Capabilities {
     'appium:autoGrantPermissions': true,
     'appium:newCommandTimeout': 240,
     // A command on an element that has left the screen (a loading view, a replaced screen) makes the
-    // driver look for it again for this long before it reports it stale: 10 s by default, which ate
-    // the whole 15 s budget of a wait for the next screen. Stale must mean gone, at once.
+    // driver look for it again for this long before it reports it stale: 10 s by default, most
+    // of the 15 s a wait for the next screen has. Stale must mean gone, at once.
     'appium:settings': { waitForSelectorTimeout: 0 },
     // Appium keeps only the last 10,000 logcat lines, and the google_apis emulator writes ~400 a
-    // second, almost all from Google services: a test's first seconds were already gone by its
+    // second, almost all from Google services, so the first seconds of a test would be gone by its
     // end. Keep only what explains a failure: Java and native crashes (AndroidRuntime, DEBUG,
     // libc), processes dying or not responding (ActivityManager), memory kills (lowmemorykiller),
     // and React Native's own logs. The driver requires an array; WebdriverIO's type says string.
@@ -49,6 +49,7 @@ function capabilities(): WebdriverIO.Capabilities {
 const byText = (text: string) => `android=${uiSelector}.text(${JSON.stringify(text)})`;
 
 export const android: PlatformDriver = {
+  accountVariable: 'E2E_ANDROID_USER_EMAIL',
   capabilities,
   connectionRetryTimeout: 120_000,
   // Profile 13 (save, sign out, sign in, check every field) takes 60-105 s on the emulator.
@@ -56,7 +57,7 @@ export const android: PlatformDriver = {
 
   async setUpSession() {
     // Before every command UiAutomator2 waits up to 10 s for the app to go idle. Screens with a
-    // running animation never do, so each tap cost 10 s and one scroll gesture minutes.
+    // running animation never do: a tap would cost 10 s and a scroll gesture minutes.
     // Every wait in this suite is on a condition, so the idle wait is not needed.
     await driver.updateSettings({ waitForIdleTimeout: 0 });
   },

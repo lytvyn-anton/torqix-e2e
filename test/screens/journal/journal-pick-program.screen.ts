@@ -17,14 +17,6 @@ class JournalPickProgramScreen extends Screen {
   get loadError(): ChainablePromiseElement {
     return this.element(ids.loadError);
   }
-
-  async pick(programId: string): Promise<void> {
-    await this.tap(ids.row(programId));
-  }
-
-  async pickByName(name: string): Promise<void> {
-    await this.pick(await this.entityIdByText(ids.row(''), name));
-  }
 }
 
 export const journalPickProgramScreen = new JournalPickProgramScreen();

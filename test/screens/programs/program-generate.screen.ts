@@ -1,5 +1,5 @@
 import { OptionGroup } from '#components/choice';
-import { ActionSheet, ConfirmSheet } from '#components/sheets';
+import { ConfirmSheet } from '#components/sheets';
 import { TextField } from '#components/text-field';
 import { Component } from '#core/component';
 import { Screen } from '#core/screen';
@@ -42,7 +42,6 @@ class ProgramGenerateScreen extends Screen {
   readonly source = new OptionGroup(ids.source, { scrollable });
   readonly daysPerWeek = new TextField(ids.daysPerWeek, { scrollable });
   readonly weeks = new TextField(ids.weeks, { scrollable });
-  readonly weightsMenu = new ActionSheet(ids.weightsMenu);
   readonly discardSheet = new ConfirmSheet(ids.discard);
   readonly preview = new GeneratedPreview();
 
@@ -64,25 +63,6 @@ class ProgramGenerateScreen extends Screen {
 
   get profileScheduleSummary(): ChainablePromiseElement {
     return this.element(ids.profileScheduleSummary);
-  }
-
-  get submitButton(): ChainablePromiseElement {
-    return this.element(ids.submit);
-  }
-
-  async openStartDatePicker(): Promise<void> {
-    await this.tap(ids.startDate);
-  }
-
-  async useWeightsFrom(journalId: string): Promise<void> {
-    await this.tap(ids.weightsJournal);
-    await this.weightsMenu.waitForDisplayed();
-    await this.tap(ids.weightsMenu.journal(journalId));
-  }
-
-  async useNoWeights(): Promise<void> {
-    await this.tap(ids.weightsJournal);
-    await this.weightsMenu.select('none');
   }
 
   async goToProfile(): Promise<void> {

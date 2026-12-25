@@ -10,10 +10,6 @@ class TabBar extends Fragment {
     super();
   }
 
-  tab(tab: Tab): ChainablePromiseElement {
-    return this.element(testIds.app.tabs[tab]);
-  }
-
   async open(tab: Tab): Promise<void> {
     await this.tap(testIds.app.tabs[tab]);
   }
@@ -38,11 +34,6 @@ class Toast extends Component {
 
   get message(): ChainablePromiseElement {
     return this.element(testIds.app.toast.message);
-  }
-
-  async waitForMessage(): Promise<string> {
-    await this.waitForDisplayed();
-    return this.textOf(testIds.app.toast.message);
   }
 }
 

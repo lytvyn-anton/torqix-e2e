@@ -24,10 +24,6 @@ class JournalsTab extends Screen {
   row(journalId: string): JournalRow {
     return new JournalRow(journalId);
   }
-
-  async rowByName(name: string): Promise<JournalRow> {
-    return this.row(await this.entityIdByText(ids.row('').root, name));
-  }
 }
 
 export const journalsTab = new JournalsTab();

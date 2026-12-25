@@ -30,10 +30,6 @@ export class ProgramFormDay extends Component {
     await exercisePicker.pick(name);
   }
 
-  async openSchedule(): Promise<void> {
-    await this.tap(this.ids.schedule);
-  }
-
   async clearDate(): Promise<void> {
     await this.tap(this.ids.clearDate);
   }
@@ -59,16 +55,11 @@ class ReorderSheet extends Sheet<typeof ids.reorder> {
   row(index: number): ChainablePromiseElement {
     return this.element(ids.reorder.row(index));
   }
-
-  handle(index: number): ChainablePromiseElement {
-    return this.element(ids.reorder.rowHandle(index));
-  }
 }
 
 class ProgramFormScreen extends Screen {
   readonly name = new TextField(ids.name, inForm);
   readonly discardSheet = new ConfirmSheet(ids.discard);
-  readonly resetsWorkoutSheet = new ConfirmSheet(testIds.programs.edit.resetsWorkout);
   readonly datePicker = new Sheet(ids.datePicker);
   readonly restMenu = new ActionSheet(ids.restMenu);
   readonly reorder = new ReorderSheet();

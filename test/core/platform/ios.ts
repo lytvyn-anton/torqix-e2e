@@ -135,8 +135,8 @@ const savePasswordNotNow =
   '-ios class chain:**/XCUIElementTypeSheet[`name == "Save Password?"`]/**/XCUIElementTypeButton[`name == "Not Now"`]';
 
 /**
- * How long to wait for the sheet after Home is up. Usually a moment, but the first sign-in on a
- * freshly booted simulator (every CI run) took longer than 5 s.
+ * How long to wait for the sheet after Home is up. Usually a moment, but more than 5 s for the first
+ * sign-in on a freshly booted simulator (every CI run).
  */
 const SAVE_PASSWORD_WAIT = 20_000;
 
@@ -196,6 +196,7 @@ function capabilities(): WebdriverIO.Capabilities {
 }
 
 export const ios: PlatformDriver = {
+  accountVariable: 'E2E_IOS_USER_EMAIL',
   capabilities,
   // For starting a session only (see `setUpSession`): the first one installs the app, starts
   // WebDriverAgent and, without a prebuilt one, builds it.
@@ -257,11 +258,11 @@ export const ios: PlatformDriver = {
   type,
 
   appId,
-  // Empties the app's data container. The Keychain lives outside it and keeps the session's
-  // encryption key, but the encrypted session itself is in the container, so the app starts signed out.
   async openLink(url) {
     await driver.execute('mobile: deepLink', { url, bundleId: appId() });
   },
+  // Empties the app's data container. The Keychain lives outside it and keeps the session's
+  // encryption key, but the encrypted session itself is in the container, so the app starts signed out.
   async clearApp() {
     await driver.execute('mobile: clearApp', { bundleId: appId() });
   },

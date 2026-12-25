@@ -1,4 +1,5 @@
 import { env } from '#config/env';
+import { platform } from '#core/platform/index';
 
 export interface Credentials {
   email: string;
@@ -13,7 +14,7 @@ export const users = {
    */
   get registered(): Credentials {
     return {
-      email: env.required(env.platform === 'ios' ? 'E2E_IOS_USER_EMAIL' : 'E2E_ANDROID_USER_EMAIL'),
+      email: env.required(platform().accountVariable),
       password: env.required('E2E_USER_PASSWORD'),
     };
   },

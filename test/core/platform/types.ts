@@ -4,6 +4,8 @@ export type ScrollDirection = 'down' | 'up';
 
 /** Everything that differs between Android and iOS. Nothing outside this folder asks which one runs. */
 export interface PlatformDriver {
+  /** The environment variable with the e-mail of this platform's test account. */
+  readonly accountVariable: string;
   capabilities(): WebdriverIO.Capabilities;
   /** The client's limit for starting a session. */
   readonly connectionRetryTimeout: number;
