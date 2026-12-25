@@ -17,8 +17,9 @@ const secretPatterns: [RegExp, string][] = [
 const locatorPattern = /^(~|#|\/\/|id=|android=|-android|-ios|xpath)/;
 // UiSelector locators nest quotes (`android=new UiSelector().resourceId("x")`): kept whole.
 const uiSelectorPattern = /android=new UiSelector\(\)(\.\w+\((["'])[^"']*\2\))*/g;
-// A quote opens a value only at a word boundary, so apostrophes in "can't" are left alone.
-const quotedPattern = /(?<!\w)(["'`])([^"'`]*)\1(?!\w)/g;
+// A quote opens a value only at a word boundary, so apostrophes in "can't" are left alone. The title
+// in the launcher's `[0-1] Error in "Suite.test"` stays: it comes from the test code too.
+const quotedPattern = /(?<!\w)(?<!^\[\d+-\d+\] Error in )(["'`])([^"'`]*)\1(?!\w)/g;
 
 /** The values of the variables that hold secrets, as they are and URL-encoded, longest first. */
 function secretValues(env: NodeJS.ProcessEnv): string[] {

@@ -39,6 +39,7 @@ const untouched: [name: string, text: string][] = [
   ['apostrophes', "can't open, it isn't there"],
   ['quoted locators', 'element ("~profile-screen") still not displayed'],
   ['UiSelector locators', 'android=new UiSelector().resourceId("sign-in") is not displayed'],
+  ['the title of a failed test', '[0-1] Error in "Profile.Fill and save profile (Qase ID: 12)"'],
   ['variables that are not secret', 'at /Users/runner/work/test.ts:12:3'],
 ];
 for (const [name, text] of untouched) {
