@@ -243,13 +243,32 @@ jobs:
             adb shell getprop ro.build.version.release
             if [ "$SUITE" = all ]; then npm run test:ci; else npm run test:ci -- --suite "$SUITE"; fi
 
+      # Saves building WebDriverAgent, about 10 min on the runner. The driver's own script downloads the
+      # release build of exactly the version it has installed, so there is nothing to cache or to
+      # update by hand. If the download fails, the first session builds it.
+      - name: Download the prebuilt WebDriverAgent
+        id: wda
+        if: env.PLATFORM == 'ios'
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          npx appium driver run xcuitest download-wda -- --kind=sim --platform=iOS --outdir="$RUNNER_TEMP/wda"
+          wda="$RUNNER_TEMP/wda/WebDriverAgentRunner-Runner.app"
+          test -f "$wda/Info.plist"
+          echo "IOS_PREBUILT_WDA_PATH=$wda" >> "$GITHUB_ENV"
+
+      - name: Warn that WebDriverAgent will be built
+        if: steps.wda.outcome == 'failure'
+        run: echo "::warning::No prebuilt WebDriverAgent. The first session builds it, about 10 minutes."
+
       # Xcode and the iOS runtime are pinned: a new runner image must not change what the tests run
       # on. When the image drops them, this step fails and lists what there is; update both by hand.
       # The Simulator window has to be open, or Appium restarts the simulator, and it reads its
       # settings only when it starts: these are the ones Appium itself sets. Without a hardware
       # keyboard the on-screen one comes up, as on a phone.
-      # It comes after the setup steps on purpose: a booting simulator takes the whole runner, and
-      # setup-node alone took 3 min next to it, instead of seconds.
+      # Nothing else runs while it boots: a booting simulator takes the whole runner. Next to it,
+      # setup-node and the WebDriverAgent download took 3 min each, instead of seconds.
       - name: Start booting the iOS simulator
         if: env.PLATFORM == 'ios'
         env:
@@ -282,25 +301,6 @@ jobs:
             echo "IOS_PLATFORM_VERSION=$IOS_PLATFORM_VERSION"
             echo "SIMULATOR_UDID=$udid"
           } >> "$GITHUB_ENV"
-
-      # Saves building WebDriverAgent, about 10 min on the runner. The driver's own script downloads the
-      # release build of exactly the version it has installed, so there is nothing to cache or to
-      # update by hand. If the download fails, the first session builds it.
-      - name: Download the prebuilt WebDriverAgent
-        id: wda
-        if: env.PLATFORM == 'ios'
-        timeout-minutes: 3
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          npx appium driver run xcuitest download-wda -- --kind=sim --platform=iOS --outdir="$RUNNER_TEMP/wda"
-          wda="$RUNNER_TEMP/wda/WebDriverAgentRunner-Runner.app"
-          test -f "$wda/Info.plist"
-          echo "IOS_PREBUILT_WDA_PATH=$wda" >> "$GITHUB_ENV"
-
-      - name: Warn that WebDriverAgent will be built
-        if: steps.wda.outcome == 'failure'
-        run: echo "::warning::No prebuilt WebDriverAgent. The first session builds it, about 10 minutes."
 
       - name: Wait for the iOS simulator
         if: env.PLATFORM == 'ios'
