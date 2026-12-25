@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { env } from '#config/env';
 import { waitForQuietHost } from '#core/host';
 import { appIdFrom } from '#core/platform/app-id';
+import { iosCrash } from '#core/platform/crash';
 import type { PlatformDriver } from '#core/platform/types';
 
 const appId = () => appIdFrom('bundleId');
@@ -199,6 +200,8 @@ export const ios: PlatformDriver = {
   // prebuilt one, builds WebDriverAgent. With the default 120 s the client gave up and started
   // competing sessions.
   connectionRetryTimeout: 600_000,
+  // The slowest tests take up to 180 s on the CI runner.
+  testTimeout: 300_000,
 
   async setUpSession() {
     // WebDriverAgent focuses a field by itself, but by default types without waiting for the keyboard.
@@ -256,6 +259,7 @@ export const ios: PlatformDriver = {
 
   // The device's system log plus crash reports, which iOS keeps apart from it.
   logTypes: ['syslog', 'crashlog'],
+  findCrash: (entries) => iosCrash(entries, appId()),
   videoExtension: 'mov',
   // XCTest's own recorder: XCUITest's `startRecordingScreen` needs ffmpeg on the host, which the
   // macOS CI runner does not have.
