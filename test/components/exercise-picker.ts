@@ -29,7 +29,8 @@ class ExercisePicker extends Component {
   async createCustom(name: string): Promise<void> {
     await this.search(name);
     await this.tap(ids.create);
-    await this.element(ids.creating).waitForDisplayed({ reverse: true });
+    // The app picks the created exercise and closes the picker; a failed create leaves it open.
+    await this.waitForHidden();
   }
 
   async close(): Promise<void> {

@@ -1,5 +1,6 @@
 import { AuthSwitch } from '#components/auth-switch';
 import { TextField } from '#components/text-field';
+import { timeouts } from '#config/timeouts';
 import { Screen } from '#core/screen';
 import { testIds } from '#core/test-ids';
 
@@ -15,7 +16,12 @@ class SignInScreen extends Screen {
   constructor() {
     // On a cold start the app shows only this spinner until it has restored the stored session (or
     // found none), so a loaded sign-in screen means "signed out", not "not signed in yet".
-    super(ids.screen, { loading: testIds.app.resolving, scrollable });
+    // The first start on a fresh emulator can take longer than the default wait.
+    super(ids.screen, {
+      loading: testIds.app.resolving,
+      loadingTimeout: timeouts.screenLoad,
+      scrollable,
+    });
   }
 
   get error(): ChainablePromiseElement {

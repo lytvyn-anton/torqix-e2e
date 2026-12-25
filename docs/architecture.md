@@ -32,7 +32,8 @@ test/
     test-ids.ts        every testID the app exposes, mirroring the app's testIds tree
     locators.ts        testID -> platform selector (Android resource-id, iOS accessibility id)
     component.ts       Fragment / Component base: lookup, scroll-into-view, tap, type
-    screen.ts          Screen base: root(s) + loading state, waitForLoaded()
+    loading-component.ts   root(s) + loading state, waitForLoaded(); for a screen or a part of one
+    screen.ts          Screen base
     matchers.ts        expectDisplayed, expectChecked
     report.ts          step() for the Allure and Qase reports, typed values hidden
     crashes.ts         crashes of the app during a run; any of them makes it red
