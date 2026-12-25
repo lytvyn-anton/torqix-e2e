@@ -1,8 +1,6 @@
 import { $, driver } from '@wdio/globals';
-import { loadavg } from 'node:os';
 import { isDeepStrictEqual } from 'node:util';
 import { env } from '#config/env';
-import { waitForQuietHost } from '#core/host';
 import { appIdFrom } from '#core/platform/app-id';
 import { iosCrash } from '#core/platform/crash';
 import type { PlatformDriver } from '#core/platform/types';
@@ -61,6 +59,9 @@ async function iosKeyboardRect(): Promise<(Size & { x: number; y: number }) | un
   const rect = await driver.getElementRect(keyboard.elementId).catch(() => undefined);
   return rect && overlapsWindow(rect, await windowSize()) ? rect : undefined;
 }
+
+/** Limit for one request once the session is up. */
+const COMMAND_TIMEOUT = 120_000;
 
 /** Distance from the container's left edge of the tap that closes the keyboard: inside its margin. */
 const KEYBOARD_DISMISS_INSET = 8;
@@ -171,16 +172,16 @@ function capabilities(): WebdriverIO.Capabilities {
     'appium:bundleId': env.ios.bundleId,
     'appium:noReset': false,
     'appium:newCommandTimeout': 240,
-    // A CI runner needs longer than the default 120 s for the first boot. When it ran out, the
-    // session failed and the next one started over.
-    'appium:simulatorStartupTimeout': 300_000,
     // A prebuilt WebDriverAgent (CI downloads one) is only installed. Without it the first session
     // builds it with xcodebuild, which takes minutes on a cold cache.
     ...(env.ios.prebuiltWdaPath && {
       'appium:usePreinstalledWDA': true,
       'appium:prebuiltWDAPath': env.ios.prebuiltWdaPath,
     }),
-    'appium:wdaLaunchTimeout': 360_000,
+    // One start within the client's limit for a new session (`connectionRetryTimeout`), or the
+    // client gives up first and starts a competing session.
+    'appium:wdaLaunchTimeout': env.ios.prebuiltWdaPath ? 180_000 : 480_000,
+    'appium:wdaStartupRetries': 1,
     // Shorter transitions in the app, to take load off the CI runner (the Android job turns animations
     // off too). Not locally: the setting stays on in the simulator after the run.
     ...(env.ci && { 'appium:reduceMotion': true }),
@@ -196,20 +197,16 @@ function capabilities(): WebdriverIO.Capabilities {
 
 export const ios: PlatformDriver = {
   capabilities,
-  // The first session also boots the simulator (112 s or more on a CI runner) and, without a
-  // prebuilt one, builds WebDriverAgent. With the default 120 s the client gave up and started
-  // competing sessions.
+  // For starting a session only (see `setUpSession`): the first one installs the app, starts
+  // WebDriverAgent and, without a prebuilt one, builds it.
   connectionRetryTimeout: 600_000,
   // The slowest tests take up to 180 s on the CI runner.
   testTimeout: 300_000,
 
-  async setUpSession() {
-    // WebDriverAgent focuses a field by itself, but by default types without waiting for the keyboard.
-    await driver.updateSettings({ keyboardWaitTimeout: 5 });
-    if (!env.ci) return;
-    // Only the run's first session boots the simulator ("0-0" is the first worker).
-    if (process.env.WDIO_WORKER_ID === '0-0') await waitForQuietHost();
-    console.log(`Host load at the first test: ${loadavg()[0]?.toFixed(1)}`);
+  setUpSession() {
+    // The client reads the limit for every request, and sends one that ran out again.
+    driver.options.connectionRetryTimeout = COMMAND_TIMEOUT;
+    return Promise.resolve();
   },
 
   byTestId: (id) => `~${id}`,

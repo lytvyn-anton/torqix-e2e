@@ -38,7 +38,7 @@ test/
     report.ts          step() for the Allure and Qase reports, typed values hidden
     crashes.ts         crashes of the app during a run; any of them makes it red
     clean-text.ts      removes secrets and typed text from the public log and summary
-    spec-files.ts, host.ts   reporter helpers and the simulator settle wait (CI)
+    spec-files.ts      reporter helpers
   components/          reusable UI parts
   screens/<feature>/   screen objects; screens/index.ts exports them
   flows/               business steps over several screens

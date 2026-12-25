@@ -5,10 +5,11 @@ export type ScrollDirection = 'down' | 'up';
 /** Everything that differs between Android and iOS. Nothing outside this folder asks which one runs. */
 export interface PlatformDriver {
   capabilities(): WebdriverIO.Capabilities;
+  /** The client's limit for starting a session. */
   readonly connectionRetryTimeout: number;
   /** Limit for one test, hooks apart. */
   readonly testTimeout: number;
-  /** Driver settings and one-off waits, once the session is up. */
+  /** Driver and client settings, once the session is up. */
   setUpSession(): Promise<void>;
 
   byTestId(id: string): string;

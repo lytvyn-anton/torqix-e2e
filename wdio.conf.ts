@@ -125,7 +125,12 @@ export const config: WebdriverIO.Config = {
 
   capabilities: [platform().capabilities()],
 
-  services: [['appium', { args: { address: '127.0.0.1', port: 4723 }, logPath: './logs' }]],
+  services: [
+    [
+      'appium',
+      { args: { address: '127.0.0.1', port: 4723, logTimestamp: true }, logPath: './logs' },
+    ],
+  ],
   hostname: '127.0.0.1',
   port: 4723,
   path: '/',
