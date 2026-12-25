@@ -270,9 +270,14 @@ jobs:
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          # The action runs each line in its own shell.
+          # The action runs each line in its own shell. The default AVD is 320 dp wide, narrower than
+          # current phones, and headers overlap there; 411x914 at 160 dpi is a Pixel in dp, without the
+          # cost of rendering a Pixel's pixels in software.
           script: |
             adb devices -l
+            adb shell wm size 411x914
+            adb shell wm size
+            adb shell wm density
             adb shell getprop ro.product.model
             adb shell getprop ro.build.version.release
             if [ "$SUITE" = all ]; then npm run test:ci; else npm run test:ci -- --suite "$SUITE"; fi
