@@ -87,7 +87,7 @@ The job summary shows which `torqix` run and commit were tested, the suite and t
 
 GitHub cancels an iOS job that got no macOS runner within 15 minutes. `.github/workflows/rerun-no-runner.yml` starts such a run again, up to 3 times.
 
-The iOS job downloads the prebuilt WebDriverAgent that matches the installed XCUITest driver, instead of building it. If the download fails, the first session builds it, which adds about 10 minutes. The simulator boots in a step of its own, while the other steps prepare the run. Xcode, the device and the iOS version are pinned in that step: when a new runner image drops them, it fails and lists what the image has.
+The iOS job downloads the prebuilt WebDriverAgent that matches the installed XCUITest driver, instead of building it. If the download fails, the first session builds it, which adds about 10 minutes. The simulator boots in a step of its own, after the setup steps: while it boots, everything else on the runner is slow. Xcode, the device and the iOS version are pinned in that step: when a new runner image drops them, it fails and lists what the image has.
 
 Secrets live in the `e2e-staging` environment (only `main` can use it): `E2E_ANDROID_USER_EMAIL`, `E2E_IOS_USER_EMAIL` and `E2E_USER_PASSWORD` (a test account per platform, same password), `E2E_SUPABASE_URL` and `E2E_SUPABASE_ANON_KEY` (the staging project the builds use), `TORQIX_ARTIFACTS_TOKEN` (fine-grained token, `Actions: read` on the app repo), `TORQIX_STATUS_TOKEN` (fine-grained token, `Commit statuses: write` on the app repo only; used only by the last job) and `DEBUG_ARTIFACTS_AGE_RECIPIENT` (an age public key).
 
