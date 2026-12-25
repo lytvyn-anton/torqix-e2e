@@ -236,7 +236,7 @@ jobs:
             adb devices -l
             adb shell getprop ro.product.model
             adb shell getprop ro.build.version.release
-            if [ "$SUITE" = all ]; then npm test; else npm test -- --suite "$SUITE"; fi
+            if [ "$SUITE" = all ]; then npm run test:ci; else npm run test:ci -- --suite "$SUITE"; fi
 
       # Building WebDriverAgent took about 10 min on the runner. The driver's own script downloads the
       # release build of exactly the version it has installed, so there is nothing to cache or to
@@ -268,7 +268,7 @@ jobs:
           xcodebuild -version
           xcrun simctl list runtimes ios
           xcrun simctl list devices available | grep -E 'iPhone' | head -20
-          if [ "$SUITE" = all ]; then npm test; else npm test -- --suite "$SUITE"; fi
+          if [ "$SUITE" = all ]; then npm run test:ci; else npm run test:ci -- --suite "$SUITE"; fi
 
       # Public part of the report: counts and cleaned failure lines (see scripts/report-summary.ts),
       # read from the Allure results. The E2E_* secrets are here only so the script can redact them.
@@ -276,10 +276,11 @@ jobs:
         id: counts
         if: ${{ !cancelled() }}
         env:
-          # Only so the script can redact them.
           E2E_ANDROID_USER_EMAIL: ${{ secrets.E2E_ANDROID_USER_EMAIL }}
           E2E_IOS_USER_EMAIL: ${{ secrets.E2E_IOS_USER_EMAIL }}
           E2E_USER_PASSWORD: ${{ secrets.E2E_USER_PASSWORD }}
+          E2E_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
+          E2E_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
         run: node scripts/report-summary.ts
 
       # Visual Allure 3 report (allurerc.mjs): one self-contained HTML file with steps, retries,

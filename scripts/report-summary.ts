@@ -11,11 +11,12 @@
 // and broken_files/not_run/crashes to $GITHUB_OUTPUT when set.
 //
 // This repository and its job summaries are public. Only test names, suite names, counts, timings
-// and the first line of each failure message leave this script, and that line is cleaned:
-// secret values from the environment, e-mail addresses and quoted values (typed text) are removed.
+// and the first line of each failure message leave this script, and that line is cleaned
+// (test/core/clean-text.ts).
 // Screenshots, recordings and full errors stay in the encrypted Allure report.
 import { appendFile, readFile, readdir } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
+import { createCleaner } from '#core/clean-text';
 import { readCrashes, type Crash } from '#core/crashes';
 
 type Status = 'passed' | 'failed' | 'broken' | 'skipped' | 'unknown';
@@ -146,40 +147,11 @@ function toTests(results: AllureResult[]): Test[] {
 
 // ---------- cleaning (everything below ends up public) ----------
 
-const secretNamePattern = /TOKEN|PASSWORD|SECRET|EMAIL|KEY|RECIPIENT|CREDENTIAL/i;
-const secretValues = Object.entries(process.env)
-  .flatMap(([name, value]) => (secretNamePattern.test(name) && value?.trim() ? [value.trim()] : []))
-  .filter((value) => value.length >= 4)
-  .sort((a, b) => b.length - a.length);
-
-// Locators may stay readable: they come from the test code, never from typed input.
-const locatorPattern = /^(~|#|\/\/|id=|android=|-android|-ios|xpath)/;
-// UiSelector locators nest quotes (`android=new UiSelector().resourceId("x")`): kept whole.
-const uiSelectorPattern = /android=new UiSelector\(\)(\.\w+\((["'])[^"']*\2\))*/g;
-// A quote opens a value only at a word boundary, so apostrophes in "can't" are left alone.
-const quotedPattern = /(?<!\w)(["'`])([^"'`]*)\1(?!\w)/g;
-
-function cleanText(text: string): string {
-  let clean = text;
-  for (const secret of secretValues) clean = clean.split(secret).join('[secret]');
-  clean = clean.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[email]');
-  const kept: string[] = [];
-  // UiSelector locators are parked as \u0000<n>\u0000 while quoted values are masked.
-  /* eslint-disable no-control-regex */
-  clean = clean.replace(uiSelectorPattern, (locator) => `\u0000${kept.push(locator) - 1}\u0000`);
-  clean = clean.replace(quotedPattern, (match, quote: string, value: string) =>
-    locatorPattern.test(value) || /^\u0000\d+\u0000$/.test(value) ? match : `${quote}…${quote}`,
-  );
-  return clean.replace(/\u0000(\d+)\u0000/g, (_, index: string) => kept[Number(index)] ?? '');
-  /* eslint-enable no-control-regex */
-}
+const cleanText = createCleaner();
 
 function publicMessage(message: string | undefined): string {
   const firstLine =
     (message ?? '')
-      // ANSI colour codes from the matchers.
-      // eslint-disable-next-line no-control-regex
-      .replace(/\u001b\[[\d;]*m/g, '')
       .split('\n')
       .map((line) => line.trim())
       .find(Boolean) ?? 'No message';

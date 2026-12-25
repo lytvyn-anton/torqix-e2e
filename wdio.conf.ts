@@ -139,8 +139,8 @@ export const config: WebdriverIO.Config = {
   },
 
   reporters: [
-    // The CI log is public: `dot` prints no failure stacks (they are in the encrypted report and
-    // the cleaned job summary).
+    // The CI log is public. `dot` prints no failure stacks, but the launcher does, so on CI the
+    // output also goes through the cleaner (scripts/test-ci.ts).
     env.ci ? 'dot' : 'spec',
     [SessionErrorReporter, {}],
     [
