@@ -33,7 +33,7 @@ class ProfileScreen extends Screen {
   readonly discardSheet = new ConfirmSheet(ids.discard);
 
   constructor() {
-    super(ids.sectionBody, {
+    super(ids.root, {
       loading: ids.loading,
       loadingTimeout: timeouts.screenLoad,
       ...inForm,

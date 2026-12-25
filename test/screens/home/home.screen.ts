@@ -2,15 +2,16 @@ import { AddMenu } from '#components/add-menu';
 import { ActionSheet, Sheet } from '#components/sheets';
 import { timeouts } from '#config/timeouts';
 import { Component, type ComponentOptions } from '#core/component';
+import { LoadingComponent } from '#core/loading-component';
 import { Screen } from '#core/screen';
 import { testIds } from '#core/test-ids';
 
 const ids = testIds.home;
 const inWidgets: ComponentOptions = { scrollable: ids.widgets };
 
-class TodayCard extends Component {
+class TodayCard extends LoadingComponent {
   constructor() {
-    super(ids.today.root, inWidgets);
+    super(ids.today.root, { loading: ids.today.loading, ...inWidgets });
   }
 
   get header(): ChainablePromiseElement {
@@ -35,11 +36,6 @@ class TodayCard extends Component {
 
   get loadError(): ChainablePromiseElement {
     return this.element(ids.today.loadError);
-  }
-
-  async waitForLoaded(): Promise<this> {
-    await this.element(ids.today.loading).waitForDisplayed({ reverse: true });
-    return this.waitForDisplayed();
   }
 
   async start(): Promise<void> {
@@ -104,9 +100,9 @@ class CalendarWidget extends Component {
 
 const journal = ids.journalWidget;
 
-class JournalWidget extends Component {
+class JournalWidget extends LoadingComponent {
   constructor() {
-    super(journal.root, inWidgets);
+    super(journal.root, { loading: journal.loading, ...inWidgets });
   }
 
   get name(): ChainablePromiseElement {
@@ -119,11 +115,6 @@ class JournalWidget extends Component {
 
   get loadError(): ChainablePromiseElement {
     return this.element(journal.loadError);
-  }
-
-  async waitForLoaded(): Promise<this> {
-    await this.element(journal.loading).waitForDisplayed({ reverse: true });
-    return this.waitForDisplayed();
   }
 
   async open(): Promise<void> {

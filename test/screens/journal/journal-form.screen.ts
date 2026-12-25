@@ -41,6 +41,8 @@ class JournalFormScreen extends Screen {
   readonly discardSheet = new ConfirmSheet(ids.discard);
 
   constructor() {
+    // The name field stands in for the screen's container, which has no testID in the app yet. Until
+    // it has one, do not use `waitForHidden` here: the field scrolls out of view.
     super(ids.name.root, {
       loading: [testIds.journal.create.loading, testIds.journal.edit.loading],
       ...inForm,
