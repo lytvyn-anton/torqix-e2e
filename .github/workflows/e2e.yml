@@ -335,7 +335,9 @@ jobs:
       # nothing about the app. rerun-no-runner.yml starts such a run again.
       - name: Check whether the e2e job got a runner
         id: runner
-        if: needs.e2e.result == 'cancelled' && !cancelled()
+        # `needs` calls the result of such a job "abandoned", which GitHub does not document: look at
+        # the job itself after any result that may hide it.
+        if: ${{ !cancelled() && !contains(fromJSON('["success", "skipped"]'), needs.e2e.result) }}
         env:
           GH_TOKEN: ${{ github.token }}
           JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
