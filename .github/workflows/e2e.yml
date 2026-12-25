@@ -161,6 +161,45 @@ jobs:
         with:
           persist-credentials: false
 
+      # The simulator needs minutes to boot, so it starts first and boots while the next steps run.
+      # Xcode and the iOS runtime are pinned: a new runner image must not change what the tests run
+      # on. When the image drops them, this step fails and lists what there is; update both by hand.
+      # The Simulator window has to be open, or Appium restarts the simulator, and it reads its
+      # settings only when it starts: these are the ones Appium itself sets. Without a hardware
+      # keyboard the on-screen one comes up, as on a phone.
+      - name: Start booting the iOS simulator
+        if: env.PLATFORM == 'ios'
+        env:
+          XCODE: /Applications/Xcode_26.6.app
+          IOS_DEVICE_NAME: iPhone 17
+          IOS_PLATFORM_VERSION: '26.5'
+        run: |
+          set -euo pipefail
+          if ! sudo xcode-select -s "$XCODE"; then
+            echo "::error::$XCODE is not on this runner image."
+            ls -d /Applications/Xcode*.app
+            exit 1
+          fi
+          runtime="com.apple.CoreSimulator.SimRuntime.iOS-${IOS_PLATFORM_VERSION//./-}"
+          udid="$(xcrun simctl list devices available --json |
+            jq -r --arg runtime "$runtime" --arg name "$IOS_DEVICE_NAME" \
+              'first(.devices[$runtime][]? | select(.name == $name) | .udid) // empty')"
+          if [ -z "$udid" ]; then
+            echo "::error::No $IOS_DEVICE_NAME with iOS $IOS_PLATFORM_VERSION on this runner image."
+            xcrun simctl list devices available
+            exit 1
+          fi
+          for setting in ConnectHardwareKeyboard PasteboardAutomaticSync StartLastDeviceOnLaunch; do
+            defaults write com.apple.iphonesimulator "$setting" -bool false
+          done
+          open -Fn "$XCODE/Contents/Developer/Applications/Simulator.app"
+          xcrun simctl boot "$udid"
+          {
+            echo "IOS_DEVICE_NAME=$IOS_DEVICE_NAME"
+            echo "IOS_PLATFORM_VERSION=$IOS_PLATFORM_VERSION"
+            echo "SIMULATOR_UDID=$udid"
+          } >> "$GITHUB_ENV"
+
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -252,9 +291,11 @@ jobs:
           test -f "$wda/Info.plist"
           echo "IOS_PREBUILT_WDA_PATH=$wda" >> "$GITHUB_ENV"
 
-      # Appium boots the simulator (IOS_DEVICE_NAME, default iPhone 17, on the newest runtime);
-      # listing them first makes a missing device or runtime obvious. Do not boot it in a step of its
-      # own: Appium restarts a simulator that is booted without its window.
+      - name: Wait for the iOS simulator
+        if: env.PLATFORM == 'ios'
+        timeout-minutes: 8
+        run: xcrun simctl bootstatus "$SIMULATOR_UDID"
+
       - name: Run the suite on the iOS simulator
         if: env.PLATFORM == 'ios'
         timeout-minutes: 40
@@ -265,9 +306,6 @@ jobs:
           E2E_SUPABASE_ANON_KEY: ${{ secrets.E2E_SUPABASE_ANON_KEY }}
           DEBUG_ARTIFACTS: ${{ inputs.debug_artifacts }}
         run: |
-          xcodebuild -version
-          xcrun simctl list runtimes ios
-          xcrun simctl list devices available | grep -E 'iPhone' | head -20
           if [ "$SUITE" = all ]; then npm run test:ci; else npm run test:ci -- --suite "$SUITE"; fi
 
       # Public part of the report: counts and cleaned failure lines (see scripts/report-summary.ts),
