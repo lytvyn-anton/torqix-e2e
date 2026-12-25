@@ -26,7 +26,8 @@
     "check:suites": "node scripts/check-suites.ts",
     "check:test-ids": "node scripts/check-test-ids.ts",
     "e2e:ios:local": "node scripts/e2e-ios-local.ts",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run check:suites",
+    "test:unit": "node --test \"test/unit/**/*.test.ts\"",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run check:suites && npm run test:unit",
     "report": "allure generate logs/allure-results && allure open logs/allure-report",
     "report:open": "node scripts/report-open.ts",
     "report:summary": "node scripts/report-summary.ts"

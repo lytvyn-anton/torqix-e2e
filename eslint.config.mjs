@@ -88,6 +88,8 @@ export default tseslint.config(
       'wdio/no-floating-promise': 'off',
     },
   },
+  // Not WebdriverIO: `node --test` with node:assert.
+  { files: ['test/unit/**/*.ts'], rules: { 'wdio/await-expect': 'off' } },
   {
     files: ['test/specs/**/*.ts'],
     ...mocha.configs.recommended,

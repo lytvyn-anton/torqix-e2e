@@ -1,9 +1,13 @@
+import type { LogEntry } from '#core/platform/crash';
+
 export type ScrollDirection = 'down' | 'up';
 
 /** Everything that differs between Android and iOS. Nothing outside this folder asks which one runs. */
 export interface PlatformDriver {
   capabilities(): WebdriverIO.Capabilities;
   readonly connectionRetryTimeout: number;
+  /** Limit for one test, hooks apart. */
+  readonly testTimeout: number;
   /** Driver settings and one-off waits, once the session is up. */
   setUpSession(): Promise<void>;
 
@@ -35,6 +39,8 @@ export interface PlatformDriver {
   dismissSignInPrompt(): Promise<void>;
 
   readonly logTypes: readonly string[];
+  /** Why the app under test crashed, if these device log entries say it did. */
+  findCrash(entries: readonly LogEntry[]): string | undefined;
   readonly videoExtension: string;
   startRecording(): Promise<void>;
   /** Stops the recording; returns the video as base64. */

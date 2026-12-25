@@ -3,6 +3,8 @@ import { addAttachment, addTestId } from '@wdio/allure-reporter';
 import qaseModule, { afterRunHook, beforeRunHook } from 'wdio-qase-reporter';
 import { env } from '#config/env';
 import { suites } from '#config/suites';
+import { crashesLog, logCrash, readCrashes } from '#core/crashes';
+import type { LogEntry } from '#core/platform/crash';
 import { platform } from '#core/platform/index';
 import { logPlannedTests, logSpecFile, SessionErrorReporter, specFilesLog } from '#core/spec-files';
 
@@ -35,40 +37,61 @@ const appStates = [
   'running in foreground',
 ];
 
-type LogEntry = { timestamp: number; level: string; message: string };
+interface FailedAttempt {
+  /** Suite and test title. */
+  test: string;
+  /** Whether a stopped app means a crash. Not in a hook: `resetApp` stops the app itself. */
+  appExpected: boolean;
+}
+
+interface Diagnostics {
+  report: string;
+  /** Whether the app process was gone. */
+  notRunning: boolean;
+  /** Why the app crashed, if the logs say it did. */
+  crash?: string;
+}
 
 /**
  * What the device itself says about a failed test: whether the app was still on screen, and the
- * device logs since they were last read (when the last test started). A test that waits for something the app never shows can't
- * tell a slow backend from a crashed app without this.
+ * device logs since they were last read (when the last test started). A test that waits for something
+ * the app never shows can't tell a slow backend from a crashed app without this.
  */
-async function deviceDiagnostics(): Promise<string> {
+async function deviceDiagnostics(): Promise<Diagnostics> {
   const state = await driver
     .queryAppState(platform().appId())
     .catch(
       (error: unknown) => `unknown (${error instanceof Error ? error.message : String(error)})`,
     );
-  const report = [
-    `App state: ${typeof state === 'number' ? (appStates[state] ?? String(state)) : state}`,
-  ];
+  const appState = typeof state === 'number' ? (appStates[state] ?? String(state)) : state;
+  const report = [`App state: ${appState}`];
+  let crash: string | undefined;
   for (const type of platform().logTypes) {
     const entries = (await driver.getLogs(type).catch(() => [])) as LogEntry[];
+    crash ??= platform().findCrash(entries);
     report.push('', `${type} since the last test started (${entries.length} lines):`);
     for (const { timestamp, level, message } of entries) {
       report.push(`${new Date(timestamp).toISOString()} ${level} ${message}`);
     }
   }
-  return report.join('\n');
+  return { report: report.join('\n'), notRunning: state === 1, crash };
 }
 
-/** Saves what the device shows and says right now, to the artifacts folder and the Allure report. */
-async function captureState(name: string): Promise<void> {
+/**
+ * Saves what the device shows and says right now, to the artifacts folder and the Allure report.
+ * A crash of the app in a failed attempt goes into the crash log.
+ */
+async function captureState(name: string, failed?: FailedAttempt): Promise<void> {
   await mkdir(artifactsDir, { recursive: true });
+  // The logs before the screenshot: that one can fail, and a crash must be recorded anyway.
+  const { report, notRunning, crash } = await deviceDiagnostics();
+  const reason =
+    crash ?? (notRunning && failed?.appExpected ? 'The app was not running, no crash log' : '');
+  if (failed && reason) logCrash({ test: failed.test, reason });
+  await writeFile(`${artifactsDir}/${name}.device.txt`, report);
+  await addAttachment('App state and device logs', report, 'text/plain');
   const screenshot = await browser.saveScreenshot(`${artifactsDir}/${name}.png`);
   await addAttachment('Screenshot', screenshot, 'image/png');
-  const diagnostics = await deviceDiagnostics();
-  await writeFile(`${artifactsDir}/${name}.device.txt`, diagnostics);
-  await addAttachment('App state and device logs', diagnostics, 'text/plain');
 }
 
 async function saveRecording(name: string, video: unknown): Promise<void> {
@@ -110,9 +133,7 @@ export const config: WebdriverIO.Config = {
   framework: 'mocha',
   mochaOpts: {
     ui: 'bdd',
-    // Per test, hooks apart. Profile 13 (save, sign out, sign in, check every field) takes 60-105 s on
-    // the emulator, so 120 s left no headroom.
-    timeout: 180_000,
+    timeout: platform().testTimeout,
     forbidOnly: env.ci,
     retries,
   },
@@ -143,13 +164,19 @@ export const config: WebdriverIO.Config = {
     await mkdir('./logs', { recursive: true });
     await rm(allureResultsDir, { recursive: true, force: true });
     await rm(specFilesLog, { force: true });
+    await rm(crashesLog, { force: true });
     return beforeRunHook();
   },
   // Runs in the launcher, so it also sees a spec file whose worker crashed.
   onWorkerEnd: (cid, exitCode, specs) => {
     logSpecFile({ cid, exitCode, specs });
   },
-  onComplete: () => afterRunHook(),
+  onComplete: async () => {
+    await afterRunHook();
+    // An error here is what makes the run red: the retry of a test that crashed the app may have passed.
+    const crashes = readCrashes().length;
+    if (crashes) throw new Error(`The app crashed in ${crashes} test attempt(s).`);
+  },
 
   before: () => platform().setUpSession(),
 
@@ -159,7 +186,11 @@ export const config: WebdriverIO.Config = {
 
   // A failed hook has no afterTest, so without this it would leave no trace of what the app did.
   afterHook: async (test, _context, { passed }) => {
-    if (!passed) await captureState(fileName(false, test, 0));
+    if (passed) return;
+    await captureState(fileName(false, test, 0), {
+      test: `${test.parent} › ${test.title}`,
+      appExpected: false,
+    });
   },
 
   beforeTest: async (test, context: Mocha.Context) => {
@@ -179,7 +210,13 @@ export const config: WebdriverIO.Config = {
     if (passed && !keepAll) return;
     await mkdir(artifactsDir, { recursive: true });
     const name = fileName(passed, test, attempt.attempts);
-    const results = await Promise.allSettled([saveRecording(name, video), captureState(name)]);
+    const failed = passed
+      ? undefined
+      : { test: `${test.parent} › ${test.title}`, appExpected: true };
+    const results = await Promise.allSettled([
+      saveRecording(name, video),
+      captureState(name, failed),
+    ]);
     for (const result of results) {
       if (result.status === 'rejected') await addFailedCapture(result.reason);
     }

@@ -35,14 +35,17 @@ test/
     screen.ts          Screen base: root(s) + loading state, waitForLoaded()
     matchers.ts        expectDisplayed, expectChecked
     report.ts          step() for the Allure and Qase reports, typed values hidden
+    crashes.ts         crashes of the app during a run; any of them makes it red
     spec-files.ts, host.ts   reporter helpers and the simulator settle wait (CI)
   components/          reusable UI parts
   screens/<feature>/   screen objects; screens/index.ts exports them
   flows/               business steps over several screens
   data/                test data: users, fixtures, factories, and Account (sets it up through the API)
   specs/               *.e2e.ts
+  unit/                *.test.ts: tests of the suite's own helpers, without a device (node --test)
 scripts/               check-suites, check-test-ids, e2e-ios-local, report-summary, report-open
-.github/workflows/     e2e.yml (runs the suite on a build), check.yml (static checks on every push)
+.github/workflows/     e2e.yml (runs the suite on a build), check.yml (static checks on every push),
+                       rerun-no-runner.yml (starts a run again that got no macOS runner)
 ```
 
 A screen object is added together with the first spec that uses it. The census spec (`census.e2e.ts`) is the exception that proves the rule: it opens every screen, those of a program and a journal included, so the root and loading testIDs of those screen objects are checked on both platforms. A screen with several states (list, empty, error) lists every root it can render; a root that exists only in one state would make the screen look closed in the others.

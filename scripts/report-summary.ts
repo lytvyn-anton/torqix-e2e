@@ -5,10 +5,10 @@
 //
 // Also reads spec-files.ndjson next to the results dir (written by test/core/spec-files.ts), to show
 // spec files that failed outside their tests and tests that did not run: Allure has no result for a
-// test that never started.
+// test that never started. And crashes.ndjson (test/core/crashes.ts): attempts in which the app crashed.
 //
 // Writes Markdown to $GITHUB_STEP_SUMMARY (stdout when unset) and passed/failed/flaky/skipped/total
-// and broken_files/not_run to $GITHUB_OUTPUT when set.
+// and broken_files/not_run/crashes to $GITHUB_OUTPUT when set.
 //
 // This repository and its job summaries are public. Only test names, suite names, counts, timings
 // and the first line of each failure message leave this script, and that line is cleaned:
@@ -16,6 +16,7 @@
 // Screenshots, recordings and full errors stay in the encrypted Allure report.
 import { appendFile, readFile, readdir } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
+import { readCrashes, type Crash } from '#core/crashes';
 
 type Status = 'passed' | 'failed' | 'broken' | 'skipped' | 'unknown';
 
@@ -237,6 +238,26 @@ function bar(tests: Test[]): string {
   return out;
 }
 
+function renderCrashes(crashes: Crash[]): string[] {
+  if (!crashes.length) return [];
+  return [
+    `### 💥 App crashed (${crashes.length})`,
+    '',
+    'The run is red because of this, even if the test passed on a retry.',
+    '',
+    ...crashes.flatMap(({ test, reason }) => {
+      const qaseIds = test.match(qaseIdsPattern)?.[1]?.split(',') ?? [];
+      const name = html(test.replace(qaseIdsPattern, ''));
+      return [
+        `**${name}** ${qaseLinks({ qaseIds })}`,
+        '',
+        `<pre>${html(publicMessage(reason))}</pre>`,
+        '',
+      ];
+    }),
+  ];
+}
+
 function renderBrokenFiles(files: BrokenFile[]): string[] {
   if (!files.length) return [];
   const lines = [`### 💥 Spec files that failed outside their tests (${files.length})`, ''];
@@ -275,6 +296,7 @@ function render(
   results: AllureResult[],
   brokenFiles: BrokenFile[],
   notRun: string[],
+  crashes: Crash[],
 ): string {
   const platform = process.env.PLATFORM ?? 'android';
   const suite = process.env.SUITE ?? 'all';
@@ -287,6 +309,7 @@ function render(
     lines.push(
       '> ⚠️ No test results: the run stopped before any test finished. See the job log.',
       '',
+      ...renderCrashes(crashes),
       ...renderBrokenFiles(brokenFiles),
       ...renderNotRun(notRun),
     );
@@ -300,13 +323,14 @@ function render(
   const flaky = count(tests, 'flaky');
 
   lines.push(
-    `${failed || brokenFiles.length ? '❌' : '✅'} **${tests.length} tests** &nbsp;·&nbsp; ✅ ${count(tests, 'passed')} passed` +
+    `${failed || brokenFiles.length || crashes.length ? '❌' : '✅'} **${tests.length} tests** &nbsp;·&nbsp; ✅ ${count(tests, 'passed')} passed` +
       ` &nbsp;·&nbsp; ❌ ${failed} failed &nbsp;·&nbsp; 🔁 ${flaky} flaky` +
       ` &nbsp;·&nbsp; ⏭️ ${count(tests, 'skipped')} skipped &nbsp;·&nbsp; 🚫 ${notRun.length} did not run` +
       ` &nbsp;·&nbsp; ⏱️ ${duration(wall)}`,
     '',
     bar(tests),
     '',
+    ...renderCrashes(crashes),
     ...renderBrokenFiles(brokenFiles),
   );
 
@@ -414,7 +438,8 @@ const tests = toTests(results);
 const specFiles = await readSpecFiles(resultsDir);
 const brokenFiles = findBrokenFiles(specFiles, tests);
 const notRun = findNotRun(specFiles, results);
-const markdown = render(tests, results, brokenFiles, notRun);
+const crashes = readCrashes(join(dirname(resultsDir), 'crashes.ndjson'));
+const markdown = render(tests, results, brokenFiles, notRun, crashes);
 
 if (process.env.GITHUB_STEP_SUMMARY)
   await appendFile(process.env.GITHUB_STEP_SUMMARY, `${markdown}\n`);
@@ -429,6 +454,7 @@ if (process.env.GITHUB_OUTPUT && (tests.length || brokenFiles.length)) {
     skipped: count(tests, 'skipped'),
     broken_files: brokenFiles.length,
     not_run: notRun.length,
+    crashes: crashes.length,
   };
   await appendFile(
     process.env.GITHUB_OUTPUT,

@@ -155,6 +155,7 @@ jobs:
       flaky: ${{ steps.counts.outputs.flaky }}
       broken_files: ${{ steps.counts.outputs.broken_files }}
       not_run: ${{ steps.counts.outputs.not_run }}
+      crashes: ${{ steps.counts.outputs.crashes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -326,8 +327,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: e2e-staging
+    permissions:
+      actions: read # the jobs of this run
     steps:
+      # GitHub cancels a job that got no macOS runner within 15 minutes: no test ran, so that says
+      # nothing about the app. rerun-no-runner.yml starts such a run again.
+      - name: Check whether the e2e job got a runner
+        id: runner
+        if: needs.e2e.result == 'cancelled' && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+        run: |
+          missing="$(gh api "$JOBS" --jq 'any(.jobs[]; .name == "e2e" and .runner_id == 0 and (.steps | length) == 0)')"
+          echo "missing=$missing" >> "$GITHUB_OUTPUT"
+
       - name: Job summary and status
+        if: always()
         id: result
         env:
           RESOLVE_RESULT: ${{ needs.resolve.result }}
@@ -341,6 +357,8 @@ jobs:
           FLAKY: ${{ needs.e2e.outputs.flaky }}
           BROKEN_FILES: ${{ needs.e2e.outputs.broken_files }}
           NOT_RUN: ${{ needs.e2e.outputs.not_run }}
+          CRASHES: ${{ needs.e2e.outputs.crashes }}
+          NO_RUNNER: ${{ steps.runner.outputs.missing }}
           EVENT: ${{ github.event_name }}
         run: |
           set -euo pipefail
@@ -349,12 +367,14 @@ jobs:
           if [ "${FLAKY:-0}" != 0 ]; then counts="$counts ($FLAKY flaky)"; fi
           if [ "${NOT_RUN:-0}" != 0 ]; then counts="$counts, $NOT_RUN did not run"; fi
           if [ "${BROKEN_FILES:-0}" != 0 ]; then counts="$counts, $BROKEN_FILES spec file(s) broken"; fi
+          if [ "${CRASHES:-0}" != 0 ]; then counts="$counts, app crashed $CRASHES time(s)"; fi
           case "$E2E_RESULT" in
             success) state=success; text="Passed"; icon="✅" ;;
             cancelled) state=failure; text="Cancelled"; icon="🚫" ;;
             skipped) state=failure; text="No build to test (see the run)"; icon="❌" ;;
             *) state=failure; text="Failed"; icon="❌" ;;
           esac
+          if [ "$NO_RUNNER" = true ]; then state=error; text="No macOS runner"; icon="⚠️"; fi
           description="$text, suite $SUITE"
           if [ -z "$SUITE" ]; then description="$text"; fi
           if [ -n "$counts" ]; then description="$description: $counts"; fi

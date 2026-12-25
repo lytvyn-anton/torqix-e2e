@@ -49,7 +49,7 @@ aapt2 dump badging /path/to/app.apk | grep package:
 Start the emulator first (give it at least 4 GB of RAM, e.g. `emulator -avd <name> -memory 4096`), then:
 
 ```bash
-npm run check                  # type check, lint, formatting, suite names vs the CI workflow
+npm run check                  # type check, lint, formatting, suite names vs the CI workflow, unit tests
 npm run format                 # apply Prettier
 npm test                       # all specs
 npm test -- --suite smoke      # one suite (smoke, auth, profile, census)
@@ -83,7 +83,9 @@ The WebdriverIO Appium service starts and stops a local Appium server for the ru
 - **From the app repo:** running `build-android.yml` or `build-ios.yml` there with `run_e2e` on builds the app and sends a `repository_dispatch` (`app-build-ready`, payload `{run_id, sha, platform}`, IDs only). This workflow then tests exactly that build, suite `all`. GitHub runs `repository_dispatch` workflows from the default branch only, so changes to `e2e.yml` take effect after they are merged.
 - **By hand** (Actions tab): inputs `platform` (`android`, `ios`) and `suite` (`all` by default, `smoke`, `auth`, `profile`, `census`). It takes the latest successful `build-<platform>.yml` run on the app repo's `main`, and finds its `torqix-<platform>-preview-*` artifact (the APK, or the zipped simulator `.app`) by listing the run's artifacts. If the artifact has expired, the run fails and asks for a new build in `torqix`.
 
-The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / <platform>` (success or failure, also when the run is cancelled or cannot get a build) on the built commit in `torqix`, linking back to the run. Each platform has its own test account, so an Android and an iOS run can overlap, but runs on the same platform do not: a new run waits for the one in progress. GitHub keeps only one waiting run, so a third run on the same platform cancels the one that was waiting (it reports failure on its commit).
+The job summary shows which `torqix` run and commit were tested, the suite and the result. The last job sets the commit status `e2e / <platform>` (success or failure, also when the run is cancelled or cannot get a build; error with "No macOS runner" when no test could run) on the built commit in `torqix`, linking back to the run. Each platform has its own test account, so an Android and an iOS run can overlap, but runs on the same platform do not: a new run waits for the one in progress. GitHub keeps only one waiting run, so a third run on the same platform cancels the one that was waiting (it reports failure on its commit).
+
+GitHub cancels an iOS job that got no macOS runner within 15 minutes. `.github/workflows/rerun-no-runner.yml` starts such a run again, up to 3 times.
 
 The iOS job downloads the prebuilt WebDriverAgent that matches the installed XCUITest driver, instead of building it. If the download fails, the first session builds it, which adds about 10 minutes. Before the first test the job waits, for up to 3 minutes, until the load of the freshly booted simulator stops falling (`#core/host`, called from `#core/platform/ios`); the job log says how long it waited and how the load changed.
 
@@ -106,7 +108,7 @@ npm run report:open -- <run-id>    # CI run: download, decrypt (age key at ~/.co
                                    # or AGE_IDENTITY) and open it from a temp folder
 ```
 
-Failed tests are retried once in CI (`E2E_RETRIES` overrides it; 0 locally). A test that passes on a retry counts as passed in the commit status and is listed as flaky in both reports.
+Failed tests are retried once in CI (`E2E_RETRIES` overrides it; 0 locally). A test that passes on a retry counts as passed in the commit status and is listed as flaky in both reports. If the app crashed in the failed attempt, the run is red anyway, and the summary shows the first line of the exception under "App crashed".
 
 ## Qase
 

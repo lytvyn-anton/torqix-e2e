@@ -1,6 +1,7 @@
 import { driver } from '@wdio/globals';
 import { env } from '#config/env';
 import { appIdFrom } from '#core/platform/app-id';
+import { androidCrash } from '#core/platform/crash';
 import type { PlatformDriver } from '#core/platform/types';
 
 const uiSelector = 'new UiSelector()';
@@ -48,6 +49,8 @@ function capabilities(): WebdriverIO.Capabilities {
 export const android: PlatformDriver = {
   capabilities,
   connectionRetryTimeout: 120_000,
+  // Profile 13 (save, sign out, sign in, check every field) takes 60-105 s on the emulator.
+  testTimeout: 180_000,
 
   async setUpSession() {
     // Before every command UiAutomator2 waits up to 10 s for the app to go idle. Screens with a
@@ -91,6 +94,7 @@ export const android: PlatformDriver = {
 
   // A crash leaves its stack trace in logcat.
   logTypes: ['logcat'],
+  findCrash: (entries) => androidCrash(entries, appId()),
   videoExtension: 'mp4',
   async startRecording() {
     await driver.startRecordingScreen({ timeLimit: '300' });
