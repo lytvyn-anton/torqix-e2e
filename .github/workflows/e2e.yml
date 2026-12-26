@@ -319,6 +319,19 @@ jobs:
         run: |
           if [ "$SUITE" = all ]; then npm run test:ci; else npm run test:ci -- --suite "$SUITE"; fi
 
+      # The device log of a failed test holds the app's own lines only. When the app cannot reach the
+      # backend, the reason is in the simulator's services: certificate checks (trustd) and downloads.
+      # It goes only into the encrypted artifact below.
+      - name: Keep the simulator's network log
+        if: failure() && env.PLATFORM == 'ios' && env.SIMULATOR_UDID != ''
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          mkdir -p logs
+          xcrun simctl spawn "$SIMULATOR_UDID" log show --last 60m --info --style compact --predicate \
+            'process IN {"trustd", "mobileassetd", "nsurlsessiond"} OR (process == "torqixpreview" AND subsystem IN {"com.apple.network", "com.apple.CFNetwork"})' \
+            > logs/simulator-network.log
+
       # Public part of the report: counts and cleaned failure lines (see scripts/report-summary.ts),
       # read from the Allure results. The E2E_* secrets are here only so the script can redact them.
       - name: Test summary
