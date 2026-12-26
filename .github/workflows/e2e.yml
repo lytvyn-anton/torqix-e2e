@@ -305,7 +305,15 @@ jobs:
       - name: Wait for the iOS simulator
         if: env.PLATFORM == 'ios'
         timeout-minutes: 8
-        run: xcrun simctl bootstatus "$SIMULATOR_UDID"
+        run: |
+          xcrun simctl bootstatus "$SIMULATOR_UDID"
+          # triald fetches Apple's own experiments and keeps trustd busy with signature checks. The app
+          # waits for the same trustd, and the backend closes a TLS handshake after 15 s. `simctl boot
+          # --disabledJob` does not keep it from starting.
+          for action in disable bootout; do
+            xcrun simctl spawn "$SIMULATOR_UDID" launchctl "$action" user/foreground/com.apple.triald ||
+              echo "::warning::launchctl $action failed for triald: the app may not reach the backend."
+          done
 
       - name: Run the suite on the iOS simulator
         if: env.PLATFORM == 'ios'
@@ -331,6 +339,8 @@ jobs:
           xcrun simctl spawn "$SIMULATOR_UDID" log show --last 60m --info --style compact --predicate \
             'process IN {"trustd", "mobileassetd", "nsurlsessiond"} OR (process == "torqixpreview" AND subsystem IN {"com.apple.network", "com.apple.CFNetwork"})' \
             > logs/simulator-network.log
+          # The log names a client of trustd by its pid only.
+          ps -axo pid,ppid,time,comm > logs/processes.log
 
       # Public part of the report: counts and cleaned failure lines (see scripts/report-summary.ts),
       # read from the Allure results. The E2E_* secrets are here only so the script can redact them.
