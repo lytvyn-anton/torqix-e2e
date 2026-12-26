@@ -307,12 +307,12 @@ jobs:
         timeout-minutes: 8
         run: |
           xcrun simctl bootstatus "$SIMULATOR_UDID"
-          # triald fetches Apple's own experiments and keeps trustd busy with signature checks. The app
-          # waits for the same trustd, and the backend closes a TLS handshake after 15 s. `simctl boot
-          # --disabledJob` does not keep it from starting.
+          # apsd, the push notification service, cannot connect here and asks trustd to check
+          # signatures without a pause for the whole run. At times trustd then stops answering for
+          # minutes, and the app cannot finish a TLS handshake with the backend. The app uses no push.
           for action in disable bootout; do
-            xcrun simctl spawn "$SIMULATOR_UDID" launchctl "$action" user/foreground/com.apple.triald ||
-              echo "::warning::launchctl $action failed for triald: the app may not reach the backend."
+            xcrun simctl spawn "$SIMULATOR_UDID" launchctl "$action" user/foreground/com.apple.apsd ||
+              echo "::warning::launchctl $action failed for apsd: the app may not reach the backend."
           done
 
       - name: Run the suite on the iOS simulator
