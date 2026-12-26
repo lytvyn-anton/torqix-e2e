@@ -75,13 +75,17 @@ export abstract class Fragment {
     await container.waitForExist({
       timeoutMsg: `${this.toString()} has no scroll container to find ${id} in`,
     });
-    await this.dismissKeyboard(scrollable);
     for (const direction of ['down', 'up'] as const) {
+      let moved = true;
       for (let swipe = 0; swipe < MAX_SWIPES; swipe++) {
-        const moved = await platform().scroll(container, direction);
+        // Before every swipe: one that starts on a text field focuses it and brings the keyboard
+        // up, and the next one then types with the key it starts on.
+        const hadKeyboard = await this.dismissKeyboard(scrollable);
+        // The keyboard may have been all that covered the element.
+        if (hadKeyboard && (await this.element(id).isDisplayed())) return;
+        if (!moved && !hadKeyboard) break;
+        moved = await platform().scroll(container, direction);
         if (await this.element(id).isDisplayed()) return;
-        // The keyboard can come up after the check above; the swipe then landed on its keys.
-        if (!moved && !(await this.dismissKeyboard(scrollable))) break;
       }
     }
   }
